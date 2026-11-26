@@ -375,7 +375,7 @@ Middleware на префиксе `/api/v1/stats` (отдельный от `Redir
 Writer (`record_click`) инкрементирует все maps для `is_bot = false`;
 `cpc_charged` → `spend_total` / `spend_by_day` / `spend_by_target`.
 
-Retention API берёт `stats_click_retention_days` **владельца scope** (не viewer).
+Retention API берёт `stats_click_retention_days` **billing owner** scope (личный `owner_user_id` или owner компании; не viewer и не участник).
 Partition DROP — только когда партиция старше max retention всех тарифов (730d).
 
 ---
