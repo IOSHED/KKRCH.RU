@@ -6,7 +6,7 @@
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | **Назначение**       | Создаёт укороченную ссылку                                                                                                                   |
 | **Auth**             | Bearer или X-Api-Key                                                                                                                         |
-| **Логика**           | 1. Валидирует поля: `targets`, `short_name`, `subdomain`, `tags`, `set_password`, UTM/CPC                                                    |
+| **Логика**           | 1. Валидирует поля: `targets`, `short_name`, `subdomain`, `tags`, `set_password`, UTM/CPC, `pixel_connection_ids`                            |
 |                      | &nbsp;&nbsp;&nbsp;- `set_password` и `is_captcha=true` взаимоисключающие → 400 `validation_error` (оба фильтра пройти нельзя)                |
 |                      | 2. `Σ targets[].weight = 100`; каждый `url` на любой домен из `short.base_domains` (или его поддомен) → 400 `recursive_redirect_error`       |
 |                      | 3. Ссылка создаётся сразу; Yandex Safe Browsing — async после commit (`url_safety_needs_recheck`); при Unsafe → `inactive_reason=url_unsafe` |
@@ -39,6 +39,9 @@
 | long_url_unsafe_error        | 400 | (legacy) sync-блок; сейчас Unsafe обрабатывается async → `url_unsafe`                   |
 | short_name_validation_error  | 400 | Ошибка валидации шаблона для short_name                                                 |
 | tag_validation_error         | 400 | Ошибка в названии tag                                                                   |
+| pixel_connection_not_found_error | 400 | `pixel_connection_ids` содержит id не из этого scope                                |
+| pixel_bindings_limit_error   | 400 | Больше 5 счётчиков на ссылку                                                            |
+| pixel_connections_limit_error | 402 | Тариф billing owner не позволяет пиксели (лимит 0) или привязка при лимите 0           |
 | validation_error             | 400 | Прочие ошибки валидации (password+CAPTCHA вместе, schedule, subdomain+custom_domain, …) |
 | auth_error                   | 401 | Не авторизован                                                                          |
 | permission_denied_error      | 403 | Недостаточно прав у API key                                                             |
@@ -116,7 +119,9 @@
   // необязательное поле, по умолчанию RUB; допустимо: RUB, USD, EUR, GBP
   "currency": "RUB",
   // необязательное поле, по умолчанию false
-  "is_captcha": false
+  "is_captcha": false,
+  // необязательное поле, id подключений scope; см. module_pixels.md
+  "pixel_connection_ids": [15]
 }
 ```
 
@@ -184,7 +189,16 @@
     "expiration_time": "2024-12-31T23:59:59Z",
     "beginning_time": "2024-06-01T12:00:00Z",
     "created_at": "2024-06-01T12:00:00Z",
-    "updated_at": "2024-06-01T12:00:00Z"
+    "updated_at": "2024-06-01T12:00:00Z",
+    "pixels": [
+      {
+        "id": 15,
+        "name": "Основной счётчик",
+        "provider": "yandex_metrika",
+        "public_id": "12345678",
+        "cabinet_url": "https://metrika.yandex.ru/dashboard?id=12345678"
+      }
+    ]
   }
 }
 ```

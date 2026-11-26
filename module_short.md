@@ -76,6 +76,10 @@
   per-target и глобальными soft-лимитами кликов — см. [Targets + CPC](#targets--cpc-несколько-destination-url)
 - **CPC и бюджет**: стоимость клика на каждый target, soft-автостоп по budget
   (global + per-target) — там же
+- **Внешние счётчики** (Метрика, VK Реклама, Топ Mail.Ru, GA4): несколько
+  именованных подключений на scope и выбор в продвинутых настройках ссылки
+  (`pixel_connection_ids`). Своего отчёта нет, на карточке — `cabinet_url`.
+  Контракт — [module_pixels.md](module_pixels.md)
 - **UTM-метки + макросы** рекламных платформ РФ (Google Ads, Яндекс.Директ,
   ВКонтакте / VK Ads, Target My.com): пресеты, обязательные поля при *настройке*,
   подстановка макросов через **per-platform** query/headers —

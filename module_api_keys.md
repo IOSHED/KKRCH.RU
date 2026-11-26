@@ -130,6 +130,7 @@ CORS: добавить `X-Api-Key` в `cors.allowed_headers` (`base.yaml`).
 | `custom_domains` | `read`, `write`, `delete`, `*` | custom domain CRUD + verify (см. [module_short](module_short.md#custom-domains-собственный-домен)) |
 | `scopes`     | `read`, `write`, `*`           | GET/PATCH этого scope (не create/delete чужих)                 |
 | `transfer`   | `export`, `import`, `*`        | transfer jobs                                                  |
+| `pixels`     | `read`, `write`, `*`           | подключения счётчиков ([module_pixels](module_pixels.md)) |
 
 Семантика:
 
@@ -168,6 +169,8 @@ CORS: добавить `X-Api-Key` в `cors.allowed_headers` (`base.yaml`).
 | folders write/move           | `folders:write` / …                   |
 | folders delete               | `folders:delete` / …                  |
 | stats `*`                    | `stats:read` / `stats:*` / `*`        |
+| `GET …/pixels/…/connections` | `pixels:read` / `pixels:*` / `*` |
+| POST/PATCH/DELETE `…/pixels/…/connections` | `pixels:write` / `pixels:*` / `*` |
 | subdomains                   | аналогично                            |
 | transfer export/import       | `transfer:export` / `transfer:import` |
 | PATCH scope meta             | `scopes:write`                        |
