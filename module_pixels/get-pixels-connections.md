@@ -9,6 +9,7 @@
 | **Логика**     | 1. Только подключения этого scope                                        |
 |                | 2. Сортировка по `name`, затем `id`                                      |
 |                | 3. Секрет GA4 не отдаётся, только `secret_set`                           |
+|                | 4. `limit` — `max_pixel_connections` тарифа billing owner                 |
 | **Параметры**  | `scope_id:int` — scope                                                   |
 | **Кеш**        | `Cache-Control: private, no-store`                                       |
 
@@ -30,6 +31,7 @@
 
 ```json
 {
+  "limit": 15,
   "connections": [
     {
       "id": 15,

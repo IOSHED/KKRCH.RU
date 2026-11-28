@@ -4,9 +4,9 @@
 Цифры лидов и конверсий модуль **не** забирает и **не** показывает: их смотрят
 в кабинете платформы по `cabinet_url`.
 
-Хит шлёт [stats-reader](../stats_reader.md) из той же очереди `stats:queue`,
-что и запись `link_click_events`. Отдельной очереди и своего раздела статистики
-нет. Редирект `GET /{short_name}` HTTP к платформе не ждёт.
+Метрика, Аудитории, VK и Топ Mail.Ru грузятся браузером на редиректе: так уходят его cookie,
+User-Agent и IP. GA4 шлёт [stats-reader](../stats_reader.md) из `stats:queue`.
+Отдельной очереди и своего раздела статистики нет.
 
 OAuth нет. Яндекс Метрике, пикселю VK Рекламы и Топ Mail.Ru достаточно
 публичного id. У Google Analytics 4 серверный хит просит API secret из админки
@@ -55,7 +55,8 @@ GA4 (пароль, не OAuth).
 
 | `provider` | Что вводит пользователь | Хит | `cabinet_url` |
 |------------|-------------------------|-----|---------------|
-| `yandex_metrika` | номер счётчика, только цифры | `GET https://mc.yandex.ru/watch/{public_id}` | `https://metrika.yandex.ru/dashboard?id={public_id}` |
+| `yandex_metrika` | номер счётчика, только цифры | `tag.js`, `ym(id, "init")` на адресе короткой ссылки | `https://metrika.yandex.ru/dashboard?id={public_id}` |
+| `yandex_audience` | номер пикселя Аудиторий, только цифры | `GET https://mc.yandex.ru/pixel/{public_id}?rnd={случайное}` | `https://audience.yandex.ru/` |
 | `vk_ads` | id пикселя VK Рекламы | пиксельный URL VK Рекламы с этим id | страница пикселя в кабинете VK Рекламы |
 | `top_mail_ru` | id счётчика Топ Mail.Ru, только цифры | `GET https://top-fwz1.mail.ru/counter?id={public_id}` | `https://top.mail.ru/visits?id={public_id}` |
 | `google_analytics_4` | Measurement ID (`G-…`) и API secret | Measurement Protocol GA4 | `https://analytics.google.com/analytics/web/` |
@@ -94,13 +95,15 @@ Measurement Protocol без secret не уходит. Секрет в GET/PATCH-
 ## Хит из stats-reader
 
 1. Успешный редирект публикует обычный `ClickEvent` в `stats:queue`.
-2. Writer записывает клик и агрегаты как сейчас.
-3. Если `is_bot = true` или у ссылки нет подключений — хит не шлётся
+2. Если на ссылке есть Метрика, Аудитории, VK или Топ Mail.Ru, браузер получает
+   короткую HTML-страницу по адресу короткой ссылки. Метрика ставится
+   официальным `tag.js` (`ym(id, "init")`); переход — когда счётчик готов, не
+   дольше 0,8 с. Аудитории, VK и Топ Mail.Ru уходят `fetch keepalive` и переход
+   их не ждёт. stats-reader эти провайдеры не вызывает.
+3. Writer записывает клик и агрегаты как сейчас.
+4. Если `is_bot = true` или у ссылки нет подключений — серверный хит не шлётся
    (`result=skipped`).
-4. Иначе для каждого подключения ссылки — один HTTP к платформе.
-   Ошибка одной платформы не откатывает запись клика и не блокирует остальные
-   хиты того же события.
-5. Редирект к этому моменту уже отдан клиенту.
+5. GA4 stats-reader шлёт сам (Measurement Protocol). Ошибка не откатывает клик.
 
 Пока resolve-кеш ссылки не инвалидирован, хит идёт по подключениям из
 снимка, с которым резолвилась ссылка. Create/patch/delete подключения и
