@@ -143,6 +143,7 @@
     "redirect_type": 301,
     "max_clicks": 10000,
     "clicks_count": 0,
+    "unique_clicks_count": 0,
     "budget": "5000.00",
     "spent": "0.00",
     "currency": "RUB",

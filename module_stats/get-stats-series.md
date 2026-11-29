@@ -30,6 +30,9 @@
 
 Число точек ≤ `stats.series_points_max`; иначе `400 validation_error`.
 
+
+Каждая точка содержит `unique_clicks`. Этот показатель можно указать в `metrics`. Один посетитель может засчитаться повторно после настроенного окна. Боты в эту метрику не входят.
+
 ---
 
 | Ответ                         | Код | Описание                               |
@@ -94,6 +97,7 @@ If-None-Match: "W/\"a1b2c3\""
     {
       "t": "2026-07-01T00:00:00Z",
       "clicks": 40,
+      "unique_clicks": 32,
       "spend": "320.00",
       "bots": 2,
       "avg_ttfb_ms": null
@@ -101,6 +105,7 @@ If-None-Match: "W/\"a1b2c3\""
     {
       "t": "2026-07-02T00:00:00Z",
       "clicks": 55,
+      "unique_clicks": 44,
       "spend": "440.00",
       "bots": 1,
       "avg_ttfb_ms": null

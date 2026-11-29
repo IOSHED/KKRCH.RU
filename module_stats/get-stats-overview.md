@@ -35,6 +35,9 @@ Preset `30d` у FREE совпадает с retention → «свежее» окн
 старше 30 дней в overview не запрашивается (preset фиксирован), но **lifetime
 KPI** при `short_id` можно смотреть через `GET .../shorts/{id}`.
 
+
+Поле `unique_clicks` есть в KPI периода и в каждой точке динамики. Один посетитель может засчитаться повторно после настроенного окна. Боты в эту метрику не входят.
+
 ---
 
 | Ответ                   | Код | Описание                                    |
@@ -88,6 +91,7 @@ Authorization: Bearer <access_token>
   },
   "kpis": {
     "clicks": 1840,
+    "unique_clicks": 1472,
     "bots": 92,
     "spend": "12500.50",
     "currency": "RUB",
@@ -104,12 +108,14 @@ Authorization: Bearer <access_token>
       {
         "t": "2026-07-09",
         "clicks": 210,
+        "unique_clicks": 168,
         "spend": "1400.00",
         "bots": 8
       },
       {
         "t": "2026-07-10",
         "clicks": 255,
+        "unique_clicks": 204,
         "spend": "1720.00",
         "bots": 11
       }

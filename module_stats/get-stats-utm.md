@@ -42,6 +42,9 @@
 
 Фильтры при `coverage=agg` и `coverage=mixed` → `400 stats_requires_raw_error`.
 
+
+Поле `kpis.unique_clicks` считает уникальные клики с учётом фильтров в raw-режиме. Для lifetime-ответа оно содержит lifetime-сумму. Один посетитель может засчитаться повторно после настроенного окна. Боты в эту метрику не входят.
+
 ---
 
 | Ответ                         | Код | Описание                    |
@@ -98,6 +101,7 @@ Authorization: Bearer <access_token>
   "window_exact": true,
   "kpis": {
     "clicks": 1000,
+    "unique_clicks": 810,
     "bots": 20,
     "spend": "150.00",
     "tagged_clicks": 800,

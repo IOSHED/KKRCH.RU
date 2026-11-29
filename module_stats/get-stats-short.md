@@ -30,6 +30,9 @@
 Не путать с `GET /shorts/{scope}` (список ссылок модуля short) — здесь только
 аналитика.
 
+
+`lifetime.unique_clicks_total` содержит итог за всё время. Итог периода и точки динамики содержат `unique_clicks`. Один посетитель может засчитаться повторно после настроенного окна. Боты в эту метрику не входят.
+
 ---
 
 | Ответ                   | Код | Описание                    |
@@ -79,6 +82,7 @@ Authorization: Bearer <access_token>
     "source": "link_short_agg",
     "updated_at": "2026-07-16T11:58:01Z",
     "total_clicks": 15200,
+    "unique_clicks_total": 11020,
     "bot_clicks_total": 840,
     "avg_ttfb_ms": 10.8,
     "failed_captcha_total": 12,
@@ -104,6 +108,7 @@ Authorization: Bearer <access_token>
     "coverage": "raw",
     "kpis": {
       "clicks": 4100,
+      "unique_clicks": 3270,
       "bots": 190,
       "spend": "5200.00",
       "avg_ttfb_ms": 11.1
@@ -111,7 +116,7 @@ Authorization: Bearer <access_token>
     "series": {
       "granularity": "day",
       "points": [
-        { "t": "2026-06-16", "clicks": 90, "spend": "110.00", "bots": 4 }
+        { "t": "2026-06-16", "clicks": 90, "unique_clicks": 72, "spend": "110.00", "bots": 4 }
       ]
     },
     "breakdowns": {
