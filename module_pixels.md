@@ -55,10 +55,10 @@ GA4 (пароль, не OAuth).
 
 | `provider` | Что вводит пользователь | Хит | `cabinet_url` |
 |------------|-------------------------|-----|---------------|
-| `yandex_metrika` | номер счётчика, только цифры | `tag.js`, `ym(id, "init")` на адресе короткой ссылки | `https://metrika.yandex.ru/dashboard?id={public_id}` |
+| `yandex_metrika` | номер счётчика, только цифры | `tag.js`, просмотр `ym(id, "hit", …)` | `https://metrika.yandex.ru/dashboard?id={public_id}` |
 | `yandex_audience` | номер пикселя Аудиторий, только цифры | `GET https://mc.yandex.ru/pixel/{public_id}?rnd={случайное}` | `https://audience.yandex.ru/` |
-| `vk_ads` | id пикселя VK Рекламы | пиксельный URL VK Рекламы с этим id | страница пикселя в кабинете VK Рекламы |
-| `top_mail_ru` | id счётчика Топ Mail.Ru, только цифры | `GET https://top-fwz1.mail.ru/counter?id={public_id}` | `https://top.mail.ru/visits?id={public_id}` |
+| `vk_ads` | id пикселя VK Рекламы | `code.js` для числовых ID, `vk.com/rtrg` для прежних ID | страница пикселя в кабинете VK Рекламы |
+| `top_mail_ru` | id счётчика Топ Mail.Ru, только цифры | `code.js`, событие `pageView` | `https://top.mail.ru/visits?id={public_id}` |
 | `google_analytics_4` | Measurement ID (`G-…`) и API secret | Measurement Protocol GA4 | `https://analytics.google.com/analytics/web/` |
 
 `page-url` хита — публичный URL короткой ссылки (схема, хост, path), не
@@ -95,19 +95,23 @@ Measurement Protocol без secret не уходит. Секрет в GET/PATCH-
 ## Хит из stats-reader
 
 1. Успешный редирект публикует обычный `ClickEvent` в `stats:queue`.
-2. Если на ссылке есть Метрика, Аудитории, VK или Топ Mail.Ru, браузер получает
-   короткую HTML-страницу по адресу короткой ссылки. Метрика ставится
-   официальным `tag.js` (`ym(id, "init")`); переход — когда счётчик готов, не
-   дольше 0,8 с. Аудитории, VK и Топ Mail.Ru уходят `fetch keepalive` и переход
-   их не ждёт. stats-reader эти провайдеры не вызывает.
-3. Writer записывает клик и агрегаты как сейчас.
-4. Если `is_bot = true` или у ссылки нет подключений — серверный хит не шлётся
+2. При навигации по ссылке с браузерными пикселями HTML запускает все
+   привязанные счётчики. Метрика использует `tag.js` и отдельный `hit` с
+   URL и реферером для каждого ID. Числовые пиксели VK Рекламы и Топ Mail.Ru
+   используют `code.js` и `pageView`. Аудитории и прежние ID VK отправляются
+   через `fetch` с `keepalive` и `credentials: "include"`.
+3. Переход происходит после завершения отправки или по таймауту. Верхняя
+   граница ожидания составляет 1,5 с для счётчиков с SDK и 0,8 с для остальных.
+   Браузер применяет собственные правила доступа к сторонним cookie.
+4. Writer записывает клик и агрегаты как сейчас.
+5. Если `is_bot = true` или у ссылки нет подключений — серверный хит не шлётся
    (`result=skipped`).
-5. GA4 stats-reader шлёт сам (Measurement Protocol). Ошибка не откатывает клик.
+6. GA4 stats-reader отправляет через Measurement Protocol. При повторном
+   переходе на том же хосте GA4 использует идентификаторы посетителя и сессии
+   из cookie браузера. Сессия истекает через 30 минут без переходов по
+   ссылкам с GA4. Ошибка отправки не откатывает клик.
 
-Пока resolve-кеш ссылки не инвалидирован, хит идёт по подключениям из
-снимка, с которым резолвилась ссылка. Create/patch/delete подключения и
-смена `pixel_connection_ids` сбрасывают `short:resolve:*` затронутых ссылок.
+Конфигурация пикселей читается из актуальных привязок ссылки в Postgres.
 
 ---
 
