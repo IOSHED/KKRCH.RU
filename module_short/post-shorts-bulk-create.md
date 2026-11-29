@@ -38,7 +38,7 @@
 | short_name_validation_error | 400 | Ошибка валидации шаблона для short_name                                                                   |
 | tag_validation_error        | 400 | Ошибка в названии tag                                                                                     |
 | pixel_connection_not_found_error | 400 | `pixel_connection_ids` содержит id не из этого scope                                                 |
-| pixel_bindings_limit_error  | 400 | Больше 5 счётчиков на одну ссылку                                                                         |
+| pixel_bindings_limit_error  | 400 | Превышен лимит `max_pixels_per_short`                                                                         |
 | pixel_connections_limit_error | 402 | Тариф billing owner не позволяет пиксели                                                                |
 | validation_error            | 400 | Прочие ошибки валидации (в т.ч. password+CAPTCHA вместе, subdomain+custom_domain)                          |
 | auth_error                  | 401 | Не авторизован                                                                                            |

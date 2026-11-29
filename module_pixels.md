@@ -123,7 +123,7 @@ Measurement Protocol без secret не уходит. Секрет в GET/PATCH-
 - На patch поле опущено — привязка не меняется. `[]` снимает все.
 - Каждый id принадлежит этому scope. Иначе 400
   `pixel_connection_not_found_error`.
-- Не больше **5** id на ссылку. Иначе 400 `pixel_bindings_limit_error`.
+- При превышении `max_pixels_per_short` возвращается 400 `pixel_bindings_limit_error`. Лимит отдаёт список подключений.
 - Дубликаты в массиве схлопываются.
 
 В ответе short поле `pixels`: массив

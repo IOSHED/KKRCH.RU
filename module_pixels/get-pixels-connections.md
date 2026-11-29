@@ -10,6 +10,7 @@
 |                | 2. Сортировка по `name`, затем `id`                                      |
 |                | 3. Секрет GA4 не отдаётся, только `secret_set`                           |
 |                | 4. `limit` — `max_pixel_connections` тарифа billing owner                 |
+|                | 5. `max_pixels_per_short` — допустимое число счётчиков на ссылку         |
 | **Параметры**  | `scope_id:int` — scope                                                   |
 | **Кеш**        | `Cache-Control: private, no-store`                                       |
 
@@ -32,6 +33,7 @@
 ```json
 {
   "limit": 15,
+  "max_pixels_per_short": 5,
   "connections": [
     {
       "id": 15,
