@@ -60,7 +60,7 @@ raw-события кликов (`link_click_events`) в пределах retent
 | Массовое создание ссылок из таблицы   | —                               | `native` + column mapping                                |
 | Список длинных URL без коротких имён  | —                               | CSV из колонки `url` / `long_url` или файл без заголовка |
 | Переезд с **Linkly**                  | —                               | `linkly_links` (+ опционально `linkly_clicks_pivot`)     |
-| Переезд с **Bitly**                   | —                               | `bitly_links`                                            |
+| Переезд с **Bitly**                   | —                               | CSV `bitly_links` или API `bitly_api_links` → `bitly_api_clicks` |
 | Восстановление после сбоя             | `full`                          | `native` (тот же формат)                                 |
 
 ```mermaid
@@ -350,6 +350,10 @@ id,<linkly id>
   `short_name` на дефолтном домене проекта.
 - Custom domain Bitly → warning + `import_hints.original_domain`.
 - UTM из Bitly export **отсутствуют** — targets без utm.
+
+### Bitly — ссылки и клики по API
+
+`bitly_api_links` импортирует доступные токену короткие ссылки и пользовательские алиасы. `bitly_api_clicks` добавляет доступные дневные итоги к ссылкам, ранее импортированным через API Bitly в тот же скоуп. Повторное выполнение добавляет только прирост. Примеры запросов см. в [POST imports](module_transfer/post-transfer-imports.md), контракт поставщика — в [Bitly API Reference](https://dev.bitly.com/api-reference/).
 
 ### Native import с column mapping
 

@@ -4,12 +4,12 @@
 
 |                | Описание                                                                                         |
 |----------------|--------------------------------------------------------------------------------------------------|
-| **Назначение** | Асинхронный import ссылок/статистики из CSV / TSV / NDJSON                                       |
+| **Назначение** | Асинхронный импорт ссылок и статистики из файла или через API Bitly                                |
 | **Auth**       | Bearer или X-Api-Key (`transfer_import`)                                                         |
 | **Content-Type** | `application/json` (не multipart)                                                              |
 | **Логика**     | 1. Gate тарифа: `transfer_daily_bytes > 0` → иначе 402 `transfer_not_payed_error`.                |
 |                | 2. Активный import на scope → 409 `import_job_conflict_error`.                                   |
-|                | 3. Источник данных: `inline_csv` и/или `upload_relative_path`.                                   |
+|                | 3. Источник данных: `inline_csv` и/или `upload_relative_path`. Для адаптеров API Bitly используется `bitly_token`. |
 |                | 4. `inline_csv` > `transfer.max_import_upload_bytes` → 400 `validation_error`.                   |
 |                | 5. При `inline_csv` пишет артефакт `uploads/{job_id}.csv`, создаёт job, `tokio::spawn` runner. |
 |                | 6. Ответ 202: `poll_url`, **`events_url`** (SSE), `detected_adapter`, `expires_at`.              |
@@ -24,6 +24,7 @@
 |-----------------------------|-----|-------------------------------------------------------|
 |                             | 202 | Import job создан                                     |
 | validation_error            | 400 | metadata / размер inline / формат                     |
+| bitly_invalid_source        | 400 | Токен Bitly отсутствует, содержит пробелы или передан вместе с файлом |
 | auth_error                  | 401 | Не авторизован                                        |
 | permission_denied_error     | 403 | Недостаточно прав API key                             |
 | api_key_scope_mismatch_error| 403 | API key привязан к другому scope                      |
@@ -94,6 +95,44 @@
 </details>
 
 <details open>
+<summary><b>Пример запроса — ссылки через API Bitly</b></summary>
+
+```json
+{
+  "adapter": "bitly_api_links",
+  "bitly_token": "<токен доступа Bitly>",
+  "skip_deleted": false,
+  "defaults": {
+    "subdomain": "marketing",
+    "folder_name": "Bitly",
+    "redirect_type": 302
+  }
+}
+```
+
+Задание проходит по всем организациям, группам и страницам ссылок, доступным токену. Обычные ссылки и пользовательские алиасы создаются отдельно. Если короткое имя из Bitly занято или недоступно, сервис подбирает новое. Домен выбирается в `defaults` или используется основной. При наличии `defaults.tags` и `defaults.description` эти значения применяются ко всем создаваемым ссылкам. Архивные ссылки по умолчанию импортируются выключенными. Повторный импорт пропускает уже сопоставленные ссылки в этом скоупе. CSV результата содержит `bitly_id` для сопоставления исходных и новых ссылок.
+
+Для импорта ссылок подходит Bitly Free с токеном, у которого есть доступ к нужной группе. Если Bitly закрывает чтение отдельных групп, архивных ссылок или назначений алиасов, задание переносит доступные ссылки и сообщает об ограничении в `result.bitly_warnings`.
+
+</details>
+
+<details open>
+<summary><b>Пример запроса — клики через API Bitly</b></summary>
+
+```json
+{
+  "adapter": "bitly_api_clicks",
+  "bitly_token": "<токен доступа Bitly>"
+}
+```
+
+Сначала импортируйте ссылки через `bitly_api_links` в тот же скоуп. Импорт статистики загружает всю доступную токену историю по дням и добавляет только прирост ранее записанных дневных итогов. Дневные итоги входят в общую статистику и дневные графики без фильтров. Для почасовых графиков и срезов по аудитории нужны отдельные события.
+
+Токен используется только во время задания. Статус задания возвращает отдельные коды для ошибок токена, доступа к ссылкам или кликам, месячной квоты и временного ограничения запросов Bitly. Если Bitly ограничивает операцию по тарифу или оплате, статус содержит `bitly_plan_restriction` или `bitly_clicks_plan_required` для истории кликов. `error.reason` локализуется по `Accept-Language`.
+
+</details>
+
+<details open>
 <summary><b>Пример запроса — Linkly clicks pivot</b></summary>
 
 ```json
@@ -133,7 +172,7 @@
 
 | Поле | Тип | Default | Описание |
 |------|-----|---------|----------|
-| `adapter` | string | `native` | `native`, `linkly_links`, `linkly_clicks_pivot`, `bitly_links` |
+| `adapter` | string | `native` | `native`, `linkly_links`, `linkly_clicks_pivot`, `bitly_links`, `bitly_api_links`, `bitly_api_clicks` |
 | `format` | string | `csv` | `csv`, `tsv`, `ndjson` |
 | `column_mapping` | object? | null | CSV header → поле (для `native`) |
 | `create_folders` | bool | `false` | Создавать папки из `folder_path` |
@@ -142,11 +181,12 @@
 | `on_row_error` | string | `continue` | `continue` \| `abort` |
 | `dry_run` | bool | `false` | Валидация без записи |
 | `inline_csv` | string? | null | Тело файла (UTF-8); пишется в storage |
+| `bitly_token` | string? | null | Токен доступа Bitly для адаптеров `bitly_api_links` и `bitly_api_clicks` |
 | `upload_relative_path` | string? | null | Уже загруженный объект в storage |
 | `match_subdomain` | bool? | null | Linkly: матч subdomain |
 | `default_redirect_type` | u16? | null | Default redirect (302/…) |
 | `match_by` | string? | null | Pivot: `full_url`, `external_id`, `short_name` |
-| `skip_deleted` | bool? | null | Bitly: пропускать deleted |
+| `skip_deleted` | bool? | null | Пропускать архивные ссылки. По умолчанию `true` для CSV Bitly и `false` для `bitly_api_links` |
 | `locale` | string? | null | Язык текстов ошибок строк: `ru`, `en`, `de`, `fr` |
 | `defaults` | object? | null | Подставляется в пустые ячейки строки |
 
