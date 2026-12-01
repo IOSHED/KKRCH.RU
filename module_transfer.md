@@ -52,16 +52,16 @@ raw-события кликов (`link_click_events`) в пределах retent
 
 ## Use cases
 
-| Сценарий                              | Export                          | Import                                                   |
-|---------------------------------------|---------------------------------|----------------------------------------------------------|
-| Резервная копия scope перед миграцией | `full` + gzip                   | —                                                        |
-| Выгрузка в Excel / BI                 | `shorts`, format=`csv`          | —                                                        |
-| Выгрузка сырых кликов для DWH         | `clicks`, format=`ndjson`, gzip | —                                                        |
-| Массовое создание ссылок из таблицы   | —                               | `native` + column mapping                                |
-| Список длинных URL без коротких имён  | —                               | CSV из колонки `url` / `long_url` или файл без заголовка |
-| Переезд с **Linkly**                  | —                               | `linkly_links` (+ опционально `linkly_clicks_pivot`)     |
+| Сценарий                              | Export                          | Import                                                           |
+|---------------------------------------|---------------------------------|------------------------------------------------------------------|
+| Резервная копия scope перед миграцией | `full` + gzip                   | —                                                                |
+| Выгрузка в Excel / BI                 | `shorts`, format=`csv`          | —                                                                |
+| Выгрузка сырых кликов для DWH         | `clicks`, format=`ndjson`, gzip | —                                                                |
+| Массовое создание ссылок из таблицы   | —                               | `native` + column mapping                                        |
+| Список длинных URL без коротких имён  | —                               | CSV из колонки `url` / `long_url` или файл без заголовка         |
+| Переезд с **Linkly**                  | —                               | `linkly_links` (+ опционально `linkly_clicks_pivot`)             |
 | Переезд с **Bitly**                   | —                               | CSV `bitly_links` или API `bitly_api_links` → `bitly_api_clicks` |
-| Восстановление после сбоя             | `full`                          | `native` (тот же формат)                                 |
+| Восстановление после сбоя             | `full`                          | `native` (тот же формат)                                         |
 
 ```mermaid
 sequenceDiagram
@@ -353,7 +353,10 @@ id,<linkly id>
 
 ### Bitly — ссылки и клики по API
 
-`bitly_api_links` импортирует доступные токену короткие ссылки и пользовательские алиасы. `bitly_api_clicks` добавляет доступные дневные итоги к ссылкам, ранее импортированным через API Bitly в тот же скоуп. Повторное выполнение добавляет только прирост. Примеры запросов см. в [POST imports](module_transfer/post-transfer-imports.md), контракт поставщика — в [Bitly API Reference](https://dev.bitly.com/api-reference/).
+`bitly_api_links` импортирует доступные токену короткие ссылки и пользовательские алиасы. `bitly_api_clicks` добавляет
+доступные дневные итоги к ссылкам, ранее импортированным через API Bitly в тот же скоуп. Повторное выполнение добавляет
+только прирост. Примеры запросов см. в [POST imports](module_transfer/post-transfer-imports.md), контракт поставщика —
+в [Bitly API Reference](https://dev.bitly.com/api-reference/).
 
 ### Native import с column mapping
 
@@ -459,7 +462,7 @@ short_id,short_name,subdomain,description,folder_path,tags,redirect_type,is_capt
 
 Перед созданием import job (и **до** загрузки большого файла на клиенте)
 выполняется **preflight** — синхронная проверка лимитов по
-[`subscription_plans`](module_auth.md#хранилища-данных) владельца scope.
+[`subscription_plans`](../privat_http_api/module_auth/module_auth.md#хранилища-данных) владельца scope.
 
 ```mermaid
 flowchart TD

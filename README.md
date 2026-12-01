@@ -6,7 +6,7 @@
 [![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=for-the-badge&logo=openapi-initiative&logoColor=white)](./openapi.json)
 [![152‑ФЗ](https://img.shields.io/badge/152--ФЗ-данные_в_РФ-1a5fb4?style=for-the-badge)](https://ккрч.рф/legal/privacy)
-[![OAuth](https://img.shields.io/badge/OAuth-Яндекс_ID-FC3F1D?style=for-the-badge&logo=yandex&logoColor=white)](./module_auth.md)
+[![OAuth](https://img.shields.io/badge/OAuth-Яндекс_ID-FC3F1D?style=for-the-badge&logo=yandex&logoColor=white)](../privat_http_api/module_auth/module_auth.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](./LICENSE)
 
 Публичные **контракты HTTP API** сервиса коротких ссылок [ККОРОЧЕ](https://ккрч.рф/)  
@@ -57,27 +57,27 @@
 
 ## Модули
 
-| Модуль                                              | О чём                                                    | Статус          |
-|-----------------------------------------------------|----------------------------------------------------------|-----------------|
-| [**Auth**](./module_auth.md)                        | OAuth, refresh, профиль, сессии, тарифы                  | реализовано     |
-| [**Short**](./module_short.md)                      | Ссылки, папки, scope, поддомены, публичный редирект      | реализовано     |
-| [**Stats**](./module_stats.md)                      | Overview / series / breakdown / ranking                  | реализовано     |
-| [**Support**](./module_support.md)                  | Тикеты, жалобы на контент, вложения, admin               | реализовано     |
-| [**Notification**](./module_notification.md)        | Inbox, preferences, polling ≥15 с                        | реализовано     |
-| [**Feedback**](./module_feedback.md)                | In-app оценка полезности (1× на аккаунт)                 | реализовано     |
-| [**Transfer**](./module_transfer.md)                | Импорт / экспорт (миграция с Bitly и др.)                | документировано |
-| [**Payment**](../privat_http_api/module_payment.md) | ЮKassa: виджет, апгрейд, возвраты, cooling 7d, промокоды | документировано |
-| [**Company**](./module_company.md)                  | Команда: invites, permissions, SSE, soft-lock            | реализовано     |
+| Модуль                                                    | О чём                                                    | Статус          |
+|-----------------------------------------------------------|----------------------------------------------------------|-----------------|
+| [**Auth**](../privat_http_api/module_auth/module_auth.md) | OAuth, refresh, профиль, сессии, тарифы                  | реализовано     |
+| [**Short**](./module_short.md)                            | Ссылки, папки, scope, поддомены, публичный редирект      | реализовано     |
+| [**Stats**](./module_stats.md)                            | Overview / series / breakdown / ranking                  | реализовано     |
+| [**Support**](./module_support.md)                        | Тикеты, жалобы на контент, вложения, admin               | реализовано     |
+| [**Notification**](./module_notification.md)              | Inbox, preferences, polling ≥15 с                        | реализовано     |
+| [**Feedback**](./module_feedback.md)                      | In-app оценка полезности (1× на аккаунт)                 | реализовано     |
+| [**Transfer**](./module_transfer.md)                      | Импорт / экспорт (миграция с Bitly и др.)                | документировано |
+| [**Payment**](../privat_http_api/module_payment.md)       | ЮKassa: виджет, апгрейд, возвраты, cooling 7d, промокоды | документировано |
+| [**Company**](./module_company.md)                        | Команда: invites, permissions, SSE, soft-lock            | реализовано     |
 
 Внутри каждой папки `module_*/` — детальные файлы по эндпоинтам
 (метод, путь, тело, ответы, коды ошибок).
 
 ### Быстрый старт по Auth
 
-1. [`POST /auth/oauth_login`](./module_auth/post-auth-oauth_login.md) — обмен OAuth-кода
-2. [`POST /auth/refresh`](./module_auth/post-auth-refresh.md) — обновление access
-3. [`GET /auth/subscription_plans`](./module_auth/get-auth-subscription_plans.md) — публичные тарифы
-4. [`GET /auth/profile`](./module_auth/get-auth-profile.md) — профиль
+1. [`POST /auth/oauth_login`](../privat_http_api/module_auth/post-auth-oauth_login.md) — обмен OAuth-кода
+2. [`POST /auth/refresh`](../privat_http_api/module_auth/post-auth-refresh.md) — обновление access
+3. [`GET /auth/subscription_plans`](../privat_http_api/module_auth/get-auth-subscription_plans.md) — публичные тарифы
+4. [`GET /auth/profile`](../privat_http_api/module_auth/get-auth-profile.md) — профиль
 
 Заголовок: `Authorization: Bearer <access_token>`.
 
