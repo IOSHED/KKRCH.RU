@@ -43,6 +43,7 @@
 | ↳      | DELETE /scopes/{scope:int?}          | [ссылка](module_short/delete-scopes.md)              |
 | ↳      | POST /subdomains                     | [ссылка](module_short/post-subdomains.md)            |
 | ↳      | GET /subdomains                      | [ссылка](module_short/get-subdomains.md)             |
+| ↳      | PATCH /subdomains/{subdomain:str}    | [ссылка](module_short/patch-subdomains.md)           |
 | ↳      | DELETE /subdomains/{subdomain:str}   | [ссылка](module_short/delete-subdomains.md)          |
 | ↳      | POST /custom-domains                 | [ссылка](module_short/post-custom-domains.md)        |
 | ↳      | GET /custom-domains                  | [ссылка](module_short/get-custom-domains.md)         |
@@ -700,6 +701,7 @@ sequenceDiagram
   `shorts:scope:{scope}:v` и `folders:scope:{scope}:v`.
 - Создание, восстановление и удаление поддомена после commit Postgres очищают `shorts:availability:{subdomain}:*` и
   `short:resolve:{subdomain}:*`.
+- Переименование очищает кэш старого и нового поддоменов после записи в Postgres.
 - Удаление и проверка DNS кастомного домена после commit Postgres очищают
   `short:resolve:{custom_domain}:*` и ключи availability.
 
@@ -727,6 +729,7 @@ sequenceDiagram
 | `DELETE` | `/scopes/{scope:int?}`           | 🔒 Bearer              | Удаление scope                        |
 | `POST`   | `/subdomains`                    | 🔒 Bearer \| X-Api-Key | Создание subdomain                    |
 | `GET`    | `/subdomains`                    | 🔒 Bearer \| X-Api-Key | Список subdomains                     |
+| `PATCH`  | `/subdomains/{subdomain:str}`    | 🔒 Bearer \| X-Api-Key | Переименование поддомена               |
 | `DELETE` | `/subdomains/{subdomain:str}`    | 🔒 Bearer \| X-Api-Key | Удаление subdomain                    |
 | `POST`   | `/custom-domains`                | 🔒 Bearer \| X-Api-Key | Регистрация домена + TXT инструкции   |
 | `GET`    | `/custom-domains`                | 🔒 Bearer \| X-Api-Key | Список custom domains                 |
