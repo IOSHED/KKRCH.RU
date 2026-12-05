@@ -683,7 +683,7 @@ sequenceDiagram
 - `shorts:list:{scope}:{v}:{filters_hash}` → список ссылок по scope и фильтрам. TTL 30-60 сек.
 - `folders:list:{scope}:{v}` → список папок по scope. TTL 60 сек.
 - `scopes:list:{owner}:{v}:{filters_hash}` → список scope для пользователя/компании. TTL 60 сек.
-- `subdomains:list:{owner}:{v}:{filters_hash}` → список subdomain для пользователя/компании. TTL 60 сек.
+- Список поддоменов читается из Postgres. `GET /subdomains?scope_id=…` возвращает поддомены проекта и лимит владельца.
 - `custom_domains:list:{owner}:{v}:{filters_hash}` → список custom domains. TTL 60 сек.
 - `shorts:availability:{subdomain}:{short_name}` → доступность short_name. TTL 10-30 сек.
 
@@ -698,7 +698,7 @@ sequenceDiagram
   `INCR shorts:scope:{scope}:v`.
 - Изменения scope (create/update/delete) → `INCR scopes:list:{owner}:v`; при удалении scope также сбрасываем версии
   `shorts:scope:{scope}:v` и `folders:scope:{scope}:v`.
-- Изменения subdomain (create/delete) → `INCR subdomains:list:{owner}:v` и очистка `shorts:availability:{subdomain}:*` и
+- Создание, восстановление и удаление поддомена после commit Postgres очищают `shorts:availability:{subdomain}:*` и
   `short:resolve:{subdomain}:*`.
 - Изменения custom domain (create/verify/delete) → `INCR custom_domains:list:{owner}:v`; при delete/active —
   `short:resolve:{custom_domain}:*`, availability keys.

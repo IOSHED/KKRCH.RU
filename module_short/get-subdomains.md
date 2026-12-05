@@ -8,7 +8,12 @@
 | **Auth**       | Bearer или X-Api-Key                                                                                                                                 |
 | **Логика**     | 1. Возвращает subdomains, чей `scope_id` принадлежит пользователю (JOIN со `scopes`) — фильтрация по `owner_type` / `company_id` идёт по полям scope |
 | **Параметры**  | `owner_type:str?` - `personal` или `company`, `company_id:int?` - фильтр компании                                                                    |
-| **Кеш**        | `subdomains:list:{owner}:{v}:{filters_hash}`, TTL 60 сек (cache-aside)                                                                               |
+| **Параметр проекта** | `scope_id:int?` — список конкретного проекта. Проверяется право `subdomains:read` и привязка ключа к проекту. |
+| **Кеш**        | Список читается из Postgres. Ответ содержит `Cache-Control: private, no-store`. |
+
+При запросе с `scope_id` в ответе также есть `used` и `limit`. Они содержат
+количество активных поддоменов владельца по всем его проектам и лимит его тарифа.
+Записи с `deleted_at` отображаются для восстановления. Они не расходуют лимит.
 
 ---
 
