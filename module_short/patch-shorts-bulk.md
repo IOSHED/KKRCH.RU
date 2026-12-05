@@ -46,6 +46,7 @@
 | shorts_limit_reached         | 402 | Превышен лимит коротких ссылок по подписке                                                           |
 | scope_not_found              | 404 | Не найден scope или нет к нему доступа                                                               |
 | subdomain_not_found_error    | 404 | Не найден subdomain                                                                                  |
+| custom_domain_not_found_error | 404 | Домен отсутствует среди активных доменов проекта ссылки |
 | short_name_conflict_error    | 409 | Уже существует короткая ссылка с таким short_name в рамках данного subdomain                         |
 | server_error                 | 500 | Внутренняя ошибка сервера                                                                            |
 

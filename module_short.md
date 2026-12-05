@@ -683,8 +683,8 @@ sequenceDiagram
 - `shorts:list:{scope}:{v}:{filters_hash}` → список ссылок по scope и фильтрам. TTL 30-60 сек.
 - `folders:list:{scope}:{v}` → список папок по scope. TTL 60 сек.
 - `scopes:list:{owner}:{v}:{filters_hash}` → список scope для пользователя/компании. TTL 60 сек.
-- Список поддоменов читается из Postgres. `GET /subdomains?scope_id=…` возвращает поддомены проекта и лимит владельца.
-- `custom_domains:list:{owner}:{v}:{filters_hash}` → список custom domains. TTL 60 сек.
+- Списки поддоменов и кастомных доменов читаются из Postgres. При `scope_id`
+  ответ содержит ресурсы проекта и, при праве создания, общую квоту владельца.
 - `shorts:availability:{subdomain}:{short_name}` → доступность short_name. TTL 10-30 сек.
 
 `filters_hash` строится по нормализованному JSON фильтров (порядок полей фиксирован), чтобы одинаковые запросы попадали
@@ -700,8 +700,8 @@ sequenceDiagram
   `shorts:scope:{scope}:v` и `folders:scope:{scope}:v`.
 - Создание, восстановление и удаление поддомена после commit Postgres очищают `shorts:availability:{subdomain}:*` и
   `short:resolve:{subdomain}:*`.
-- Изменения custom domain (create/verify/delete) → `INCR custom_domains:list:{owner}:v`; при delete/active —
-  `short:resolve:{custom_domain}:*`, availability keys.
+- Удаление и проверка DNS кастомного домена после commit Postgres очищают
+  `short:resolve:{custom_domain}:*` и ключи availability.
 
 ---
 

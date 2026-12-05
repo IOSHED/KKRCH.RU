@@ -6,7 +6,7 @@
 |----------------------|-------------------------------------------------------------------------------------------------------|
 | **Назначение**       | Проверяет DNS TXT (владение) и CNAME/A (маршрутизация) для зарегистрированного домена                 |
 | **Auth**             | Bearer или X-Api-Key                                                                                  |
-| **Логика**           | 1. Находит домен по `domain` + принадлежность scope пользователю                                      |
+| **Логика**           | 1. При `scope_id` проверяет право `custom_domains:write` и принадлежность домена проекту. Без проекта Bearer проверяет домен из собственных проектов. |
 |                      | 2. Rate limit: не чаще `custom_domains.verify_min_interval` на домен (default 30s) → 429              |
 |                      | 3. Если `verification_expires_at` прошло → `410 verification_expired_error`; reissue через `POST /custom-domains` |
 |                      | 4. **TXT check:** резолв `_urlshortener.{domain}` (или apex-правило из конфига), ищет `urlshortener-verify={token}` |
@@ -15,9 +15,9 @@
 |                      | 7. **Routing check:** CNAME-probe под wildcard `*.{зона}` → `custom_domains.routing_cname_target` |
 |                      | 8. Routing ок → `status = active`, `routing_checked_at = now()`                                       |
 |                      | 9. Routing не ок при успешном TXT → `status = verified`, в ответе `routing_ok: false` + подсказка   |
-|                      | 10. Пишет `last_check_at`; best-effort обновляет Redis-кеш списка                                   |
-| **Параметры**        | `domain:str` — FQDN в body                                                                            |
-| **Инвалидация кеша** | `INCR custom_domains:list:{owner}:v`; при переходе в `active` — bloom/warmup resolve cache        |
+|                      | 10. Пишет `last_check_at`. |
+| **Параметры**        | `domain:str` — FQDN в body. `scope_id:int?` — проект домена в body. |
+| **Инвалидация кеша** | После записи очищаются resolve и availability для домена. |
 
 > DNS lookup выполняется **синхронно** в handler'е с таймаутом
 > `custom_domains.dns_lookup_timeout`. Сбой резолвера (timeout, SERVFAIL) →
@@ -36,9 +36,11 @@
 | success (verified)             | 200 | TXT (+ опционально routing) проверены, тело с `status`         |
 | success (not yet)              | 200 | Проверка выполнена, верификация не пройдена (`verified: false`) |
 | auth_error                     | 401 | Не авторизован                                                 |
-| permission_denied_error        | 403 | Недостаточно прав у API key                                    |
-| api_key_scope_mismatch_error   | 403 | API key привязан к другому scope                               |
-| not_found                      | 404 | Домен не найден                                                |
+| company_owner_not_payed_error  | 402 | Подписка владельца корпоративного проекта не оплачена |
+| permission_denied_error        | 403 | Нет права записи |
+| scope_forbidden_error          | 403 | Проект недоступен |
+| api_key_other_scope            | 403 | API key привязан к другому проекту |
+| domain_not_found               | 404 | Домен не найден |
 | verification_expired_error     | 410 | Истёк срок `verification_token`; пересоздать через POST      |
 | too_many_requests              | 429 | Слишком частые проверки                                        |
 | server_error                   | 500 | Внутренняя ошибка сервера                                      |
@@ -50,7 +52,8 @@
 
 ```json
 {
-  "domain": "go.company.ru"
+  "domain": "go.company.ru",
+  "scope_id": 42
 }
 ```
 

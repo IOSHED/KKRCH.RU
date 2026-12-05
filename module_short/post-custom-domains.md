@@ -8,13 +8,12 @@
 | **Auth**             | Bearer или X-Api-Key                                                                                  |
 | **Логика**           | 1. Валидирует `domain` (FQDN, lowercase, без wildcard/IP)                                             |
 |                      | 2. Отклоняет домены из `short.base_domains` и их поддомены → `400 recursive_domain_error`            |
-|                      | 3. Проверяет лимит `custom_domains.max_per_scope` по подписке владельца scope → 402                   |
+|                      | 3. Проверяет общий лимит доменов по всем проектам владельца подписки → 402 |
 |                      | 4. Если домен уже `active` у другого владельца → 409                                                  |
 |                      | 5. Если домен уже `pending` / `verified` у **этого** scope — возвращает `200` с теми же инструкциями  |
 |                      | 6. Генерирует `verification_token` (UUIDv4), пишет запись в Postgres (`status = pending_verification`) |
 |                      | 7. Возвращает `201` + TXT/CNAME инструкции (см. [Custom domains](../module_short.md#custom-domains-собственный-домен)) |
 | **Параметры**        | `domain:str` — FQDN (`go.company.ru`, `links.example.com`); `scope_id:int` — scope владельца        |
-| **Инвалидация кеша** | `INCR custom_domains:list:{owner}:v`                                                                  |
 
 > Owner домена выводится из `scope_id` через JOIN со `scopes` (как у
 > [subdomains](post-subdomains.md)). Отдельного `company_id` у домена нет.
