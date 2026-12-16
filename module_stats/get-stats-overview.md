@@ -46,7 +46,7 @@ KPI** при `short_id` можно смотреть через `GET .../shorts/{
 | validation_error        | 400 | Невалидные параметры / конфликт entity      |
 | auth_error              | 401 | Не авторизован                              |
 | permission_denied_error       | 403 | Недостаточно прав у API key |
-| api_key_scope_mismatch_error  | 403 | API key привязан к другому scope |
+| api_key_other_scope           | 403 | API key привязан к другому scope |
 | scope_not_found_error   | 404 | Scope не найден или нет доступа             |
 | folder_not_found_error  | 404 | Папка не найдена в scope                    |
 | short_not_found_error   | 404 | Ссылка не найдена в scope                   |

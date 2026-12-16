@@ -1,10 +1,5 @@
 # API Keys Module
 
-> **Статус:** реализовано в backend (миграция `20270101000500_api_keys`,
-> handlers `/api-keys/{scope_id}` (POST/GET/PATCH/DELETE), dual-auth
-> `ScopeAccess` для scoped short/folders/stats/scopes-update).
-> Redis — optional cache (fail-open).
-
 Модуль **программного доступа** к API в рамках одного scope: владелец создаёт
 ключ с набором прав, разработчик кладёт его в заголовке запросов и вызывает
 те же ручки short/stats, что и UI (без OAuth-сессии).
@@ -43,6 +38,16 @@
 | Партнёр только читает статистику         | Ключ с `["stats:read", "shorts:read"]`                                          |
 | Полный доступ бота к одному scope        | Ключ с `"*"`                                                                    |
 | Утечка ключа                             | `DELETE` → ключ сразу недействителен (PG); Redis-кеш инвалидируется best-effort |
+
+Для запроса статистики отправьте ключ с правом `stats:read` в заголовке
+`X-Api-Key`. API берёт проект из ключа.
+
+```http
+GET /api/v1/stats/overview
+X-Api-Key: <secret>
+```
+
+Этот формат доступен для всех [отчётов статистики](module_stats.md#сводная-таблица-эндпоинтов).
 | Смена прав / имени                       | `PATCH` (secret не меняется; интеграции не перевыпускают ключ)                  |
 | Ротация secret                           | `DELETE` + `POST`                                                               |
 | Команда (company)                        | Те же `permissions` у `scope_members` — см. [module_company](module_company.md)  |
@@ -125,7 +130,7 @@ CORS: добавить `X-Api-Key` в `cors.allowed_headers` (`base.yaml`).
 |--------------|--------------------------------|----------------------------------------------------------------|
 | `shorts`     | `read`, `write`, `delete`, `*` | GET/POST/PATCH/DELETE shorts, availability                     |
 | `folders`    | `read`, `write`, `delete`, `*` | folders CRUD / move                                            |
-| `stats`      | `read`, `*`                    | `/stats/{scope}/*`                                             |
+| `stats`      | `read`, `*`                    | `/stats/overview` и другие отчёты                              |
 | `subdomains` | `read`, `write`, `delete`, `*` | subdomain CRUD (только если subdomain принадлежит этому scope) |
 | `custom_domains` | `read`, `write`, `delete`, `*` | custom domain CRUD + verify (см. [module_short](module_short.md#custom-domains-собственный-домен)) |
 | `scopes`     | `read`, `write`, `*`           | GET/PATCH этого scope (не create/delete чужих)                 |
@@ -155,8 +160,9 @@ CORS: добавить `X-Api-Key` в `cors.allowed_headers` (`base.yaml`).
 ### Проверка на запросе
 
 1. Извлечь identity из `X-Api-Key`.
-2. `path.scope_id` (или scope из body для bulk без path) **обязан** совпасть
-   с `key.scope_id` → иначе 403 `api_key_scope_mismatch_error`.
+2. Использовать проект ключа для статистики без `scope_id`. Явно указанный
+   проект должен совпадать с проектом ключа. Для статистики несовпадение
+   возвращает 403 `api_key_other_scope`.
 3. Требуемый grant для ручки (таблица ниже) ∈ permissions → иначе 403
    `permission_denied_error`.
 
@@ -255,7 +261,7 @@ api_keys:
 - **folders:** list, bulk_create, bulk_delete, update, move
 - **subdomains:** create, list, delete
 - **scopes:** PATCH meta only (create / delete / list scopes — Bearer only)
-- **stats:** overview, series, breakdown, ranking, short_card
+- **stats:** overview, series, breakdown, geo, ranking, short_card, utm
 
 **Недоступно через API key** (только Bearer): управление `api_keys`, create /
 delete / list scopes, auth, support, notifications, transfer (пока).
@@ -267,7 +273,7 @@ delete / list scopes, auth, support, notifications, transfer (пока).
 **Tracing actor:** `user:{uuid}` / `apikey:{uuid}`.
 
 **Ошибки consumer-ручек:** `403 permission_denied_error`,
-`403 api_key_scope_mismatch_error` (см. таблицы эндпоинтов).
+`403 api_key_other_scope` для статистики (см. таблицы эндпоинтов).
 
 ---
 

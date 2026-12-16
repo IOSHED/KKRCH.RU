@@ -42,7 +42,7 @@
 | validation_error        | 400 | Окно / параметры            |
 | auth_error              | 401 | Не авторизован              |
 | permission_denied_error       | 403 | Недостаточно прав у API key |
-| api_key_scope_mismatch_error  | 403 | API key привязан к другому scope |
+| api_key_other_scope           | 403 | API key привязан к другому scope |
 | scope_not_found_error   | 404 | Scope недоступен            |
 | short_not_found_error   | 404 | Ссылка не в scope / нет доступа |
 | too_many_requests_error | 429 | RPS / ban                   |

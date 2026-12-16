@@ -11,7 +11,7 @@
       "name": "Copyright (c) 2026 Ivenin Valentin. All rights reserved.",
       "identifier": "Copyright (c) 2026 Ivenin Valentin. All rights reserved."
     },
-    "version": "1.14.4"
+    "version": "1.14.6"
   },
   "servers": [
     {
@@ -9727,19 +9727,2470 @@
         ]
       }
     },
+    "/stats/breakdown": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Срез по одному измерению",
+        "description": "Распределение выбранной метрики по одному измерению (`dimension`): top-N значений и опциональная строка `(other)` для хвоста. Отдельный запрос на каждый график дашборда.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Обязательный `dimension` (например `device`, `country`, `os`, `browser`, UTM-поля и др.) и `metric` (`clicks` | `spend` | `bots`, default `clicks`). Неизвестные значения → 400 `validation_error`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` (UTC) или пресет `window` (`24h` | `7d` | `30d`).\n4. `meta.coverage` отражает retention тарифа **владельца scope** (`raw` / `agg` / `mixed`). Часть измерений (город, destination, UTM) и фильтры доступны только в raw → иначе 400 `stats_requires_raw_error`.\n5. `limit` — размер top-N; `include_other=true` (default) сворачивает остаток в `(other)`.\n6. Для топа ссылок используйте `GET .../ranking?by=short` — `dimension=short` здесь отклоняется.",
+        "operationId": "breakdown_handler",
+        "parameters": [
+          {
+            "name": "dimension",
+            "in": "query",
+            "description": "Обязателен. Один из перечисленных `dimension`'ов.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "device"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "Метрика для сортировки и расчёта share: `clicks` | `spend` | `bots`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "clicks"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Максимальное число строк в ответе (top-N).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "example": 10
+          },
+          {
+            "name": "include_other",
+            "in": "query",
+            "description": "Сворачивать хвост распределения в строку `(other)`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "description": "Entity = папка (поддерево).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "abc12345-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "short_id",
+            "in": "query",
+            "description": "Entity = одна ссылка.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/i64"
+            },
+            "example": 10000001
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Начало окна (UTC); задаётся вместе с `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-06-01T00:00:00Z"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Конец окна (UTC, exclusive); задаётся вместе с `from`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-07-01T00:00:00Z"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "description": "Пресет окна, если `from`/`to` не заданы: `24h` | `7d` | `30d`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7d"
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "description": "Фильтр по идентификатору target.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "utm_source",
+            "in": "query",
+            "description": "Фильтр по `utm_source`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex"
+          },
+          {
+            "name": "utm_medium",
+            "in": "query",
+            "description": "Фильтр по `utm_medium`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpc"
+          },
+          {
+            "name": "utm_campaign",
+            "in": "query",
+            "description": "Фильтр по `utm_campaign`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "summer_sale"
+          },
+          {
+            "name": "utm_content",
+            "in": "query",
+            "description": "Фильтр по `utm_content`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "banner_1"
+          },
+          {
+            "name": "utm_term",
+            "in": "query",
+            "description": "Фильтр по `utm_term`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "keyword"
+          },
+          {
+            "name": "ad_platform",
+            "in": "query",
+            "description": "Фильтр по рекламной платформе.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex_direct"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Фильтр по ISO-коду страны.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "RU"
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Фильтр по типу устройства.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mobile"
+          },
+          {
+            "name": "os",
+            "in": "query",
+            "description": "Фильтр по операционной системе.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Android"
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Фильтр по браузеру.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chrome"
+          },
+          {
+            "name": "referrer_domain",
+            "in": "query",
+            "description": "Фильтр по домену referrer.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "google.com"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Срез построен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BreakdownResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters\n- `stats_requires_raw_error`: Request requires raw clicks outside retention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  },
+                  "stats_requires_raw_error": {
+                    "summary": "stats_requires_raw_error — Request requires raw clicks outside retention",
+                    "value": {
+                      "kind": "stats_requires_raw_error",
+                      "reason": "Request requires raw clicks outside retention"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `folder_not_found_in_scope`: Folder not found in scope\n- `short_not_found_in_scope`: Link not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "folder_not_found_in_scope": {
+                    "summary": "folder_not_found_in_scope — Folder not found in scope",
+                    "value": {
+                      "kind": "folder_not_found_in_scope",
+                      "reason": "Folder not found in scope"
+                    }
+                  },
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found_in_scope": {
+                    "summary": "short_not_found_in_scope — Link not found in scope",
+                    "value": {
+                      "kind": "short_not_found_in_scope",
+                      "reason": "Link not found in scope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
+    "/stats/geo": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Geo-карта кликов (страны / регионы РФ / hex)",
+        "description": "Choropleth по странам (`mode=countries`), субъектам РФ (`mode=regions&country=RU`) или hex-теплокарта по координатам (`mode=hex`). Hex требует raw retention. Countries/regions доступны из agg (`clicks_by_country` / `clicks_by_region`). В `items[].key` — ISO-код для матчинга карты; в `items[].label` — полное человекочитаемое название по `Accept-Language` (`ru`/`en`/`de`/`fr`; не аббревиатура и не IP).",
+        "operationId": "geo_handler",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "`countries` | `regions` | `hex`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "countries"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "`clicks` (default) | `bots`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "clicks"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Для `mode=regions` — обязателен `RU` (v1).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "RU"
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "description": "Размер ячейки hex в градусах (только `mode=hex`), default 0.5.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            },
+            "example": 0.5
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Максимум items/cells.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "example": 200
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "short_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/i64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "utm_source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utm_medium",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utm_campaign",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utm_content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utm_term",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ad_platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "os",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "referrer_domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Карта построена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters\n- `stats_requires_raw_error`: Request requires raw clicks outside retention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  },
+                  "stats_requires_raw_error": {
+                    "summary": "stats_requires_raw_error — Request requires raw clicks outside retention",
+                    "value": {
+                      "kind": "stats_requires_raw_error",
+                      "reason": "Request requires raw clicks outside retention"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `folder_not_found`: Folder not found\n- `short_not_found`: Link not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "folder_not_found": {
+                    "summary": "folder_not_found — Folder not found",
+                    "value": {
+                      "kind": "folder_not_found",
+                      "reason": "Folder not found"
+                    }
+                  },
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found": {
+                    "summary": "short_not_found — Link not found",
+                    "value": {
+                      "kind": "short_not_found",
+                      "reason": "Link not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
+    "/stats/overview": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Overview scope/folder/short",
+        "description": "Краткая сводка по кликам для scope, папки или одной ссылки: KPI, короткий дневной ряд, top-N срезы и (для scope/папки) топ ссылок. Один запрос при открытии экрана или ручном обновлении — **не** для polling.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. При превышении RPS-лимита — 429 `too_many_requests` с заголовком `Retry-After`.\n2. Entity: весь scope (по умолчанию), либо `folder_id` (поддерево папки), либо `short_id` (одна ссылка). `folder_id` и `short_id` взаимоисключающие → иначе 400 `validation_error`.\n3. Окно только пресетом `window`: `24h` | `7d` (default) | `30d`.\n4. Глубина детальных кликов (retention) берётся из тарифного плана **владельца scope**. Поле `meta.coverage` показывает источник: `raw` (окно внутри retention), `agg` (окно целиком за пределами), `mixed` (окно пересекает границу).\n5. После окончания retention ручка **всегда** отвечает 200 — сводка собирается из агрегатов, без ошибки из‑за устаревших кликов.\n6. `include_bots=false` (default) исключает ботов из KPI кликов; счётчик `kpis.bots` заполняется всегда.\n7. Для entity=short поле `top_shorts` в ответе отсутствует.",
+        "operationId": "overview_handler",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "description": "Пресет окна: `24h` | `7d` (default) | `30d`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7d"
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "description": "Entity = папка (поддерево).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "abc12345-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "short_id",
+            "in": "query",
+            "description": "Entity = одна ссылка.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/i64"
+            },
+            "example": 10000001
+          },
+          {
+            "name": "include_bots",
+            "in": "query",
+            "description": "Включать боты в KPI clicks. `kpis.bots` заполняется всегда.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overview собран",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `folder_not_found_in_scope`: Folder not found in scope\n- `short_not_found_in_scope`: Link not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "folder_not_found_in_scope": {
+                    "summary": "folder_not_found_in_scope — Folder not found in scope",
+                    "value": {
+                      "kind": "folder_not_found_in_scope",
+                      "reason": "Folder not found in scope"
+                    }
+                  },
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found_in_scope": {
+                    "summary": "short_not_found_in_scope — Link not found in scope",
+                    "value": {
+                      "kind": "short_not_found_in_scope",
+                      "reason": "Link not found in scope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
+    "/stats/ranking": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Топ сущностей внутри entity",
+        "description": "Упорядоченная таблица топов за выбранное окно: ссылки, targets, UTM-кампании, referrers, страны и др. Удобна для таблиц дашборда и polling раз в ~60 с.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Обязательный `by`: `short` | `target` | `utm_source` | `utm_campaign` | `referrer_domain` | `ad_platform` | `country`. Сортировка — `order_by` (`clicks` | `spend` | `bots`, default `clicks`); размер выборки — `limit`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` или пресет `window` (`24h` | `7d` | `30d`).\n4. Retention тарифа **владельца scope** отражается в `meta.coverage` (`raw` / `agg` / `mixed`). `by=short` доступен для scope/папки (не для одной ссылки) и работает после retention по агрегированным дневным данным. Остальные группировки вне raw → 400 `stats_requires_raw_error`.\n5. В ответе — строки с метриками; для `by=short` дополнительно отдаются `short_name` и `folder_id`.",
+        "operationId": "ranking_handler",
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "description": "Способ группировки: `short` | `target` | `utm_source` | `utm_campaign` |\n`referrer_domain` | `ad_platform` | `country`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "short"
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "description": "Метрика сортировки: `clicks` | `spend` | `bots`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "clicks"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Максимальное число строк в ranking.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "example": 10
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "description": "Entity = папка (поддерево).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "abc12345-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "short_id",
+            "in": "query",
+            "description": "Entity = одна ссылка.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/i64"
+            },
+            "example": 10000001
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Начало окна (UTC); задаётся вместе с `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-06-01T00:00:00Z"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Конец окна (UTC, exclusive); задаётся вместе с `from`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-07-01T00:00:00Z"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "description": "Пресет окна, если `from`/`to` не заданы: `24h` | `7d` | `30d`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7d"
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "description": "Фильтр по идентификатору target.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "utm_source",
+            "in": "query",
+            "description": "Фильтр по `utm_source`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex"
+          },
+          {
+            "name": "utm_medium",
+            "in": "query",
+            "description": "Фильтр по `utm_medium`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpc"
+          },
+          {
+            "name": "utm_campaign",
+            "in": "query",
+            "description": "Фильтр по `utm_campaign`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "summer_sale"
+          },
+          {
+            "name": "utm_content",
+            "in": "query",
+            "description": "Фильтр по `utm_content`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "banner_1"
+          },
+          {
+            "name": "utm_term",
+            "in": "query",
+            "description": "Фильтр по `utm_term`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "keyword"
+          },
+          {
+            "name": "ad_platform",
+            "in": "query",
+            "description": "Фильтр по рекламной платформе.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex_direct"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Фильтр по ISO-коду страны.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "RU"
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Фильтр по типу устройства.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mobile"
+          },
+          {
+            "name": "os",
+            "in": "query",
+            "description": "Фильтр по операционной системе.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Android"
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Фильтр по браузеру.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chrome"
+          },
+          {
+            "name": "referrer_domain",
+            "in": "query",
+            "description": "Фильтр по домену referrer.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "google.com"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranking собран",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters\n- `stats_requires_raw_error`: Request requires raw clicks outside retention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  },
+                  "stats_requires_raw_error": {
+                    "summary": "stats_requires_raw_error — Request requires raw clicks outside retention",
+                    "value": {
+                      "kind": "stats_requires_raw_error",
+                      "reason": "Request requires raw clicks outside retention"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `folder_not_found_in_scope`: Folder not found in scope\n- `short_not_found_in_scope`: Link not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "folder_not_found_in_scope": {
+                    "summary": "folder_not_found_in_scope — Folder not found in scope",
+                    "value": {
+                      "kind": "folder_not_found_in_scope",
+                      "reason": "Folder not found in scope"
+                    }
+                  },
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found_in_scope": {
+                    "summary": "short_not_found_in_scope — Link not found in scope",
+                    "value": {
+                      "kind": "short_not_found_in_scope",
+                      "reason": "Link not found in scope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
+    "/stats/series": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Временной ряд под polling",
+        "description": "Временной ряд метрик `(t, metrics…)` с гранулярностью `hour` или `day`. Рассчитан на **polling** дашборда (рекомендуемый интервал — не чаще раза в минуту).\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Entity: весь scope, либо `folder_id` (поддерево), либо `short_id`. `folder_id` и `short_id` взаимоисключающие → иначе 400 `validation_error`.\n3. Окно: явные `from`/`to` (UTC) имеют приоритет; иначе пресет `window` (`24h` | `7d` | `30d`). `from >= to` → 400.\n4. Retention тарифного плана **владельца scope** задаёт `meta.coverage`: `raw` | `agg` | `mixed`. Гранулярность `hour` и большинство фильтров доступны только внутри raw-окна; иначе 400 `stats_requires_raw_error`.\n5. Список метрик в `metrics` (например `clicks,spend,bots`). `include_bots` влияет на состав метрики `clicks`.\n6. Заголовок `If-None-Match` сравнивается с `ETag` ответа: совпадение → 304 без тела (данные не изменились). Wildcard `*` всегда даёт 304.\n7. В успешном ответе — точки ряда, `meta.coverage` и заголовок `ETag` для следующего опроса.",
+        "operationId": "series_handler",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "query",
+            "description": "Entity = папка (поддерево).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "abc12345-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "short_id",
+            "in": "query",
+            "description": "Entity = одна ссылка.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/i64"
+            },
+            "example": 10000001
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Начало окна (UTC); задаётся вместе с `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-06-01T00:00:00Z"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Конец окна (UTC, exclusive); задаётся вместе с `from`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-07-01T00:00:00Z"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "description": "Пресет окна, если `from`/`to` не заданы: `24h` | `7d` | `30d`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7d"
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "description": "Гранулярность ряда: `hour` или `day`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "day"
+          },
+          {
+            "name": "metrics",
+            "in": "query",
+            "description": "Запрашиваемые метрики в каждой точке ряда.\n\n`serde_urlencoded` не умеет `Vec` из query: приходит строка\n(`metrics=clicks` или `metrics=clicks,spend,bots`). См.\n`domain::deserialize_csv_list`.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": "clicks,spend"
+          },
+          {
+            "name": "include_bots",
+            "in": "query",
+            "description": "Включать боты в метрику `clicks`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "description": "Фильтр по идентификатору target.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "utm_source",
+            "in": "query",
+            "description": "Фильтр по `utm_source`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex"
+          },
+          {
+            "name": "utm_medium",
+            "in": "query",
+            "description": "Фильтр по `utm_medium`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpc"
+          },
+          {
+            "name": "utm_campaign",
+            "in": "query",
+            "description": "Фильтр по `utm_campaign`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "summer_sale"
+          },
+          {
+            "name": "utm_content",
+            "in": "query",
+            "description": "Фильтр по `utm_content`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "banner_1"
+          },
+          {
+            "name": "utm_term",
+            "in": "query",
+            "description": "Фильтр по `utm_term`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "keyword"
+          },
+          {
+            "name": "ad_platform",
+            "in": "query",
+            "description": "Фильтр по рекламной платформе.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex_direct"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Фильтр по ISO-коду страны.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "RU"
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Фильтр по типу устройства.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mobile"
+          },
+          {
+            "name": "os",
+            "in": "query",
+            "description": "Фильтр по операционной системе.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Android"
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Фильтр по браузеру.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chrome"
+          },
+          {
+            "name": "referrer_domain",
+            "in": "query",
+            "description": "Фильтр по домену referrer.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "google.com"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ряд построен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Ряд не изменился (совпал ETag)"
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters\n- `stats_requires_raw_error`: Request requires raw clicks outside retention\n- `stats_window_outside_retention_error`: Window is outside the plan retention period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  },
+                  "stats_requires_raw_error": {
+                    "summary": "stats_requires_raw_error — Request requires raw clicks outside retention",
+                    "value": {
+                      "kind": "stats_requires_raw_error",
+                      "reason": "Request requires raw clicks outside retention"
+                    }
+                  },
+                  "stats_window_outside_retention_error": {
+                    "summary": "stats_window_outside_retention_error — Window is outside the plan retention period",
+                    "value": {
+                      "kind": "stats_window_outside_retention_error",
+                      "reason": "Window is outside the plan retention period"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `folder_not_found_in_scope`: Folder not found in scope\n- `short_not_found_in_scope`: Link not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "folder_not_found_in_scope": {
+                    "summary": "folder_not_found_in_scope — Folder not found in scope",
+                    "value": {
+                      "kind": "folder_not_found_in_scope",
+                      "reason": "Folder not found in scope"
+                    }
+                  },
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found_in_scope": {
+                    "summary": "short_not_found_in_scope — Link not found in scope",
+                    "value": {
+                      "kind": "short_not_found_in_scope",
+                      "reason": "Link not found in scope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
+    "/stats/shorts/{short_id}": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Карточка ссылки: lifetime + window",
+        "description": "Детальная карточка одной ссылки: **lifetime**-показатели (доступны всегда, в том числе после очистки детальных кликов) и KPI выбранного окна с опциональным дневным рядом и срезами.\n\nПоведение:\n1. Проверяет право `stats:read` и принадлежность `short_id` выбранному проекту. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Окно: `from`/`to` (UTC) или пресет `window` (default `7d`: `24h` | `7d` | `30d`).\n3. Lifetime-блок строится по долгосрочным агрегатам ссылки. Оконные KPI зависят от retention тарифа **владельца scope**: внутри — детальные клики (`coverage=raw`/`mixed`), за пределами — агрегаты (`coverage=agg`).\n4. `include_bots` влияет на оконные клики. `with_series` / `with_breakdowns` (default `true`) включают дневной ряд и виджеты срезов за окно.\n5. Не путать с управлением ссылкой в модуле short — здесь только аналитика.",
+        "operationId": "short_card_handler",
+        "parameters": [
+          {
+            "name": "short_id",
+            "in": "path",
+            "description": "Идентификатор ссылки",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Начало окна (UTC); задаётся вместе с `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-06-01T00:00:00Z"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Конец окна (UTC, exclusive); задаётся вместе с `from`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-07-01T00:00:00Z"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "description": "Пресет окна, если `from`/`to` не заданы: `24h` | `7d` | `30d`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7d"
+          },
+          {
+            "name": "include_bots",
+            "in": "query",
+            "description": "Включать боты в KPI clicks окна.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          },
+          {
+            "name": "with_series",
+            "in": "query",
+            "description": "Дневной ряд окна (default true).",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true
+          },
+          {
+            "name": "with_breakdowns",
+            "in": "query",
+            "description": "Breakdown-виджеты окна (default true).",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Карточка собрана",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortCardResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `short_not_found_in_scope`: Link not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found_in_scope": {
+                    "summary": "short_not_found_in_scope — Link not found in scope",
+                    "value": {
+                      "kind": "short_not_found_in_scope",
+                      "reason": "Link not found in scope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
+    "/stats/utm": {
+      "get": {
+        "tags": [
+          "Статистика"
+        ],
+        "summary": "Сводный отчёт по UTM",
+        "description": "Один запрос вместо шести `breakdown`: заполненность пяти utm-полей, срезы `utm_source` / `utm_medium` / `utm_campaign` / `utm_content` / `utm_term` / `ad_platform` и таблица связок source × medium × campaign.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. `metric` (`clicks` | `spend` | `bots`, default `clicks`) задаёт сортировку и `share`. Неизвестное значение → 400 `invalid_request_params`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` (UTC) или пресет `window` (`24h` | `7d` | `30d`).\n4. `window_exact=true` (`coverage` `raw` или `mixed`) — цифры по сохранившимся raw-событиям окна, включая `tagged_*`, `full_*` и `combos`. При `mixed` клики старше cutoff в отчёт не входят.\n5. `window_exact=false` (`coverage=agg`) — срезы из бессрочных карт `link_short_agg`. Окно карты не режет. `combos` пустой, `tagged_*` / `full_*` = null, `bots` = 0, `spend` = `\"0.00\"` (отдельной spend-карты по utm нет). Фильтры при `coverage` `agg` или `mixed` → 400 `stats_requires_raw_error`.\n6. `limit` — top-N каждого среза; `combo_limit` — top-N связок.",
+        "operationId": "utm_handler",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "Метрика сортировки и share: `clicks` | `spend` | `bots`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "clicks"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Top-N в каждом срезе (`utm_*`, `ad_platform`).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "example": 10
+          },
+          {
+            "name": "combo_limit",
+            "in": "query",
+            "description": "Top-N связок source × medium × campaign. Пусто при `coverage=agg`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "example": 20
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "abc12345-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "short_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/i64"
+            },
+            "example": 10000001
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-06-01T00:00:00Z"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-07-01T00:00:00Z"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7d"
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "utm_source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex"
+          },
+          {
+            "name": "utm_medium",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpc"
+          },
+          {
+            "name": "utm_campaign",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "summer_sale"
+          },
+          {
+            "name": "utm_content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "banner_1"
+          },
+          {
+            "name": "utm_term",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "keyword"
+          },
+          {
+            "name": "ad_platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yandex_direct"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "RU"
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mobile"
+          },
+          {
+            "name": "os",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Android"
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chrome"
+          },
+          {
+            "name": "referrer_domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "google.com"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "Необязательный correlation id запроса для сквозной трассировки. Если не указан — сервер автоматически генерирует UUIDv4. Результирующий id появляется во всех log-записях запроса в поле `request_id`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Отчёт построен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtmReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible errors:\n- `invalid_request_params`: Invalid request parameters\n- `stats_requires_raw_error`: Request requires raw clicks outside retention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalid_request_params": {
+                    "summary": "invalid_request_params — Invalid request parameters",
+                    "value": {
+                      "kind": "invalid_request_params",
+                      "reason": "Invalid request parameters"
+                    }
+                  },
+                  "stats_requires_raw_error": {
+                    "summary": "stats_requires_raw_error — Request requires raw clicks outside retention",
+                    "value": {
+                      "kind": "stats_requires_raw_error",
+                      "reason": "Request requires raw clicks outside retention"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible errors:\n- `auth_error`: Authentication error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "auth_error": {
+                    "summary": "auth_error — Authentication error",
+                    "value": {
+                      "kind": "auth_error",
+                      "reason": "Authentication error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Possible errors:\n- `company_owner_not_payed_error`: company_owner_not_payed_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "company_owner_not_payed_error": {
+                    "summary": "company_owner_not_payed_error — company_owner_not_payed_error",
+                    "value": {
+                      "kind": "company_owner_not_payed_error",
+                      "reason": "company_owner_not_payed_error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Possible errors:\n- `account_banned`: Account temporarily blocked due to suspicious activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "account_banned": {
+                    "summary": "account_banned — Account temporarily blocked due to suspicious activity",
+                    "value": {
+                      "kind": "account_banned",
+                      "reason": "Account temporarily blocked due to suspicious activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible errors:\n- `scope_not_found_or_denied`: Scope not found or access denied\n- `folder_not_found_in_scope`: Folder not found in scope\n- `short_not_found_in_scope`: Link not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "folder_not_found_in_scope": {
+                    "summary": "folder_not_found_in_scope — Folder not found in scope",
+                    "value": {
+                      "kind": "folder_not_found_in_scope",
+                      "reason": "Folder not found in scope"
+                    }
+                  },
+                  "scope_not_found_or_denied": {
+                    "summary": "scope_not_found_or_denied — Scope not found or access denied",
+                    "value": {
+                      "kind": "scope_not_found_or_denied",
+                      "reason": "Scope not found or access denied"
+                    }
+                  },
+                  "short_not_found_in_scope": {
+                    "summary": "short_not_found_in_scope — Link not found in scope",
+                    "value": {
+                      "kind": "short_not_found_in_scope",
+                      "reason": "Link not found in scope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Possible errors:\n- `captcha_required`: Request limit exceeded; captcha required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "captcha_required": {
+                    "summary": "captcha_required — Request limit exceeded; captcha required",
+                    "value": {
+                      "kind": "captcha_required",
+                      "reason": "Request limit exceeded; captcha required"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Possible errors:\n- `server_error`: Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "server_error": {
+                    "summary": "server_error — Internal server error",
+                    "value": {
+                      "kind": "server_error",
+                      "reason": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key_auth": []
+          }
+        ]
+      }
+    },
     "/stats/{scope_id}/breakdown": {
       "get": {
         "tags": [
           "Статистика"
         ],
         "summary": "Срез по одному измерению",
-        "description": "Распределение выбранной метрики по одному измерению (`dimension`): top-N значений и опциональная строка `(other)` для хвоста. Отдельный запрос на каждый график дашборда.\n\nПоведение:\n1. Требует доступ к `scope_id` (Bearer или API key). Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Обязательный `dimension` (например `device`, `country`, `os`, `browser`, UTM-поля и др.) и `metric` (`clicks` | `spend` | `bots`, default `clicks`). Неизвестные значения → 400 `validation_error`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` (UTC) или пресет `window` (`24h` | `7d` | `30d`).\n4. `meta.coverage` отражает retention тарифа **владельца scope** (`raw` / `agg` / `mixed`). Часть измерений (город, destination, UTM) и фильтры доступны только в raw → иначе 400 `stats_requires_raw_error`.\n5. `limit` — размер top-N; `include_other=true` (default) сворачивает остаток в `(other)`.\n6. Для топа ссылок используйте `GET .../ranking?by=short` — `dimension=short` здесь отклоняется.",
-        "operationId": "breakdown_handler",
+        "description": "Распределение выбранной метрики по одному измерению (`dimension`): top-N значений и опциональная строка `(other)` для хвоста. Отдельный запрос на каждый график дашборда.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Обязательный `dimension` (например `device`, `country`, `os`, `browser`, UTM-поля и др.) и `metric` (`clicks` | `spend` | `bots`, default `clicks`). Неизвестные значения → 400 `validation_error`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` (UTC) или пресет `window` (`24h` | `7d` | `30d`).\n4. `meta.coverage` отражает retention тарифа **владельца scope** (`raw` / `agg` / `mixed`). Часть измерений (город, destination, UTM) и фильтры доступны только в raw → иначе 400 `stats_requires_raw_error`.\n5. `limit` — размер top-N; `include_other=true` (default) сворачивает остаток в `(other)`.\n6. Для топа ссылок используйте `GET .../ranking?by=short` — `dimension=short` здесь отклоняется.",
+        "operationId": "breakdown_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Идентификатор scope",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -10140,10 +12591,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -10155,12 +12606,12 @@
         ],
         "summary": "Geo-карта кликов (страны / регионы РФ / hex)",
         "description": "Choropleth по странам (`mode=countries`), субъектам РФ (`mode=regions&country=RU`) или hex-теплокарта по координатам (`mode=hex`). Hex требует raw retention. Countries/regions доступны из agg (`clicks_by_country` / `clicks_by_region`). В `items[].key` — ISO-код для матчинга карты; в `items[].label` — полное человекочитаемое название по `Accept-Language` (`ru`/`en`/`de`/`fr`; не аббревиатура и не IP).",
-        "operationId": "geo_handler",
+        "operationId": "geo_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Scope.",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -10530,10 +12981,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -10544,13 +12995,13 @@
           "Статистика"
         ],
         "summary": "Overview scope/folder/short",
-        "description": "Краткая сводка по кликам для scope, папки или одной ссылки: KPI, короткий дневной ряд, top-N срезы и (для scope/папки) топ ссылок. Один запрос при открытии экрана или ручном обновлении — **не** для polling.\n\nПоведение:\n1. Требует доступ к `scope_id` (Bearer или API key). При превышении RPS-лимита — 429 `too_many_requests` с заголовком `Retry-After`.\n2. Entity: весь scope (по умолчанию), либо `folder_id` (поддерево папки), либо `short_id` (одна ссылка). `folder_id` и `short_id` взаимоисключающие → иначе 400 `validation_error`.\n3. Окно только пресетом `window`: `24h` | `7d` (default) | `30d`.\n4. Глубина детальных кликов (retention) берётся из тарифного плана **владельца scope**. Поле `meta.coverage` показывает источник: `raw` (окно внутри retention), `agg` (окно целиком за пределами), `mixed` (окно пересекает границу).\n5. После окончания retention ручка **всегда** отвечает 200 — сводка собирается из агрегатов, без ошибки из‑за устаревших кликов.\n6. `include_bots=false` (default) исключает ботов из KPI кликов; счётчик `kpis.bots` заполняется всегда.\n7. Для entity=short поле `top_shorts` в ответе отсутствует.",
-        "operationId": "overview_handler",
+        "description": "Краткая сводка по кликам для scope, папки или одной ссылки: KPI, короткий дневной ряд, top-N срезы и (для scope/папки) топ ссылок. Один запрос при открытии экрана или ручном обновлении — **не** для polling.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. При превышении RPS-лимита — 429 `too_many_requests` с заголовком `Retry-After`.\n2. Entity: весь scope (по умолчанию), либо `folder_id` (поддерево папки), либо `short_id` (одна ссылка). `folder_id` и `short_id` взаимоисключающие → иначе 400 `validation_error`.\n3. Окно только пресетом `window`: `24h` | `7d` (default) | `30d`.\n4. Глубина детальных кликов (retention) берётся из тарифного плана **владельца scope**. Поле `meta.coverage` показывает источник: `raw` (окно внутри retention), `agg` (окно целиком за пределами), `mixed` (окно пересекает границу).\n5. После окончания retention ручка **всегда** отвечает 200 — сводка собирается из агрегатов, без ошибки из‑за устаревших кликов.\n6. `include_bots=false` (default) исключает ботов из KPI кликов; счётчик `kpis.bots` заполняется всегда.\n7. Для entity=short поле `top_shorts` в ответе отсутствует.",
+        "operationId": "overview_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Идентификатор scope",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -10769,10 +13220,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -10783,13 +13234,13 @@
           "Статистика"
         ],
         "summary": "Топ сущностей внутри entity",
-        "description": "Упорядоченная таблица топов за выбранное окно: ссылки, targets, UTM-кампании, referrers, страны и др. Удобна для таблиц дашборда и polling раз в ~60 с.\n\nПоведение:\n1. Требует доступ к `scope_id` (Bearer или API key). Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Обязательный `by`: `short` | `target` | `utm_source` | `utm_campaign` | `referrer_domain` | `ad_platform` | `country`. Сортировка — `order_by` (`clicks` | `spend` | `bots`, default `clicks`); размер выборки — `limit`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` или пресет `window` (`24h` | `7d` | `30d`).\n4. Retention тарифа **владельца scope** отражается в `meta.coverage` (`raw` / `agg` / `mixed`). `by=short` доступен для scope/папки (не для одной ссылки) и работает после retention по агрегированным дневным данным. Остальные группировки вне raw → 400 `stats_requires_raw_error`.\n5. В ответе — строки с метриками; для `by=short` дополнительно отдаются `short_name` и `folder_id`.",
-        "operationId": "ranking_handler",
+        "description": "Упорядоченная таблица топов за выбранное окно: ссылки, targets, UTM-кампании, referrers, страны и др. Удобна для таблиц дашборда и polling раз в ~60 с.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Обязательный `by`: `short` | `target` | `utm_source` | `utm_campaign` | `referrer_domain` | `ad_platform` | `country`. Сортировка — `order_by` (`clicks` | `spend` | `bots`, default `clicks`); размер выборки — `limit`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` или пресет `window` (`24h` | `7d` | `30d`).\n4. Retention тарифа **владельца scope** отражается в `meta.coverage` (`raw` / `agg` / `mixed`). `by=short` доступен для scope/папки (не для одной ссылки) и работает после retention по агрегированным дневным данным. Остальные группировки вне raw → 400 `stats_requires_raw_error`.\n5. В ответе — строки с метриками; для `by=short` дополнительно отдаются `short_name` и `folder_id`.",
+        "operationId": "ranking_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Идентификатор scope",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -11180,10 +13631,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -11194,13 +13645,13 @@
           "Статистика"
         ],
         "summary": "Временной ряд под polling",
-        "description": "Временной ряд метрик `(t, metrics…)` с гранулярностью `hour` или `day`. Рассчитан на **polling** дашборда (рекомендуемый интервал — не чаще раза в минуту).\n\nПоведение:\n1. Требует доступ к `scope_id` (Bearer или API key). Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Entity: весь scope, либо `folder_id` (поддерево), либо `short_id`. `folder_id` и `short_id` взаимоисключающие → иначе 400 `validation_error`.\n3. Окно: явные `from`/`to` (UTC) имеют приоритет; иначе пресет `window` (`24h` | `7d` | `30d`). `from >= to` → 400.\n4. Retention тарифного плана **владельца scope** задаёт `meta.coverage`: `raw` | `agg` | `mixed`. Гранулярность `hour` и большинство фильтров доступны только внутри raw-окна; иначе 400 `stats_requires_raw_error`.\n5. Список метрик в `metrics` (например `clicks,spend,bots`). `include_bots` влияет на состав метрики `clicks`.\n6. Заголовок `If-None-Match` сравнивается с `ETag` ответа: совпадение → 304 без тела (данные не изменились). Wildcard `*` всегда даёт 304.\n7. В успешном ответе — точки ряда, `meta.coverage` и заголовок `ETag` для следующего опроса.",
-        "operationId": "series_handler",
+        "description": "Временной ряд метрик `(t, metrics…)` с гранулярностью `hour` или `day`. Рассчитан на **polling** дашборда (рекомендуемый интервал — не чаще раза в минуту).\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Entity: весь scope, либо `folder_id` (поддерево), либо `short_id`. `folder_id` и `short_id` взаимоисключающие → иначе 400 `validation_error`.\n3. Окно: явные `from`/`to` (UTC) имеют приоритет; иначе пресет `window` (`24h` | `7d` | `30d`). `from >= to` → 400.\n4. Retention тарифного плана **владельца scope** задаёт `meta.coverage`: `raw` | `agg` | `mixed`. Гранулярность `hour` и большинство фильтров доступны только внутри raw-окна; иначе 400 `stats_requires_raw_error`.\n5. Список метрик в `metrics` (например `clicks,spend,bots`). `include_bots` влияет на состав метрики `clicks`.\n6. Заголовок `If-None-Match` сравнивается с `ETag` ответа: совпадение → 304 без тела (данные не изменились). Wildcard `*` всегда даёт 304.\n7. В успешном ответе — точки ряда, `meta.coverage` и заголовок `ETag` для следующего опроса.",
+        "operationId": "series_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Идентификатор scope",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -11602,10 +14053,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -11616,13 +14067,13 @@
           "Статистика"
         ],
         "summary": "Карточка ссылки: lifetime + window",
-        "description": "Детальная карточка одной ссылки: **lifetime**-показатели (доступны всегда, в том числе после очистки детальных кликов) и KPI выбранного окна с опциональным дневным рядом и срезами.\n\nПоведение:\n1. Требует доступ к `scope_id` и наличие `short_id` внутри scope (Bearer или API key). Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Окно: `from`/`to` (UTC) или пресет `window` (default `7d`: `24h` | `7d` | `30d`).\n3. Lifetime-блок строится по долгосрочным агрегатам ссылки. Оконные KPI зависят от retention тарифа **владельца scope**: внутри — детальные клики (`coverage=raw`/`mixed`), за пределами — агрегаты (`coverage=agg`).\n4. `include_bots` влияет на оконные клики. `with_series` / `with_breakdowns` (default `true`) включают дневной ряд и виджеты срезов за окно.\n5. Не путать с управлением ссылкой в модуле short — здесь только аналитика.",
-        "operationId": "short_card_handler",
+        "description": "Детальная карточка одной ссылки: **lifetime**-показатели (доступны всегда, в том числе после очистки детальных кликов) и KPI выбранного окна с опциональным дневным рядом и срезами.\n\nПоведение:\n1. Проверяет право `stats:read` и принадлежность `short_id` выбранному проекту. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. Окно: `from`/`to` (UTC) или пресет `window` (default `7d`: `24h` | `7d` | `30d`).\n3. Lifetime-блок строится по долгосрочным агрегатам ссылки. Оконные KPI зависят от retention тарифа **владельца scope**: внутри — детальные клики (`coverage=raw`/`mixed`), за пределами — агрегаты (`coverage=agg`).\n4. `include_bots` влияет на оконные клики. `with_series` / `with_breakdowns` (default `true`) включают дневной ряд и виджеты срезов за окно.\n5. Не путать с управлением ссылкой в модуле short — здесь только аналитика.",
+        "operationId": "short_card_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Идентификатор scope",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -11865,10 +14316,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -11879,13 +14330,13 @@
           "Статистика"
         ],
         "summary": "Сводный отчёт по UTM",
-        "description": "Один запрос вместо шести `breakdown`: заполненность пяти utm-полей, срезы `utm_source` / `utm_medium` / `utm_campaign` / `utm_content` / `utm_term` / `ad_platform` и таблица связок source × medium × campaign.\n\nПоведение:\n1. Требует доступ к `scope_id` (Bearer или API key). Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. `metric` (`clicks` | `spend` | `bots`, default `clicks`) задаёт сортировку и `share`. Неизвестное значение → 400 `invalid_request_params`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` (UTC) или пресет `window` (`24h` | `7d` | `30d`).\n4. `window_exact=true` (`coverage` `raw` или `mixed`) — цифры по сохранившимся raw-событиям окна, включая `tagged_*`, `full_*` и `combos`. При `mixed` клики старше cutoff в отчёт не входят.\n5. `window_exact=false` (`coverage=agg`) — срезы из бессрочных карт `link_short_agg`. Окно карты не режет. `combos` пустой, `tagged_*` / `full_*` = null, `bots` = 0, `spend` = `\"0.00\"` (отдельной spend-карты по utm нет). Фильтры при `coverage` `agg` или `mixed` → 400 `stats_requires_raw_error`.\n6. `limit` — top-N каждого среза; `combo_limit` — top-N связок.",
-        "operationId": "utm_handler",
+        "description": "Один запрос вместо шести `breakdown`: заполненность пяти utm-полей, срезы `utm_source` / `utm_medium` / `utm_campaign` / `utm_content` / `utm_term` / `ad_platform` и таблица связок source × medium × campaign.\n\nПоведение:\n1. Проверяет доступ к статистике выбранного проекта. Превышение RPS-лимита → 429 `too_many_requests` с заголовком `Retry-After`.\n2. `metric` (`clicks` | `spend` | `bots`, default `clicks`) задаёт сортировку и `share`. Неизвестное значение → 400 `invalid_request_params`.\n3. Entity: scope / `folder_id` / `short_id` (взаимоисключающие). Окно: `from`/`to` (UTC) или пресет `window` (`24h` | `7d` | `30d`).\n4. `window_exact=true` (`coverage` `raw` или `mixed`) — цифры по сохранившимся raw-событиям окна, включая `tagged_*`, `full_*` и `combos`. При `mixed` клики старше cutoff в отчёт не входят.\n5. `window_exact=false` (`coverage=agg`) — срезы из бессрочных карт `link_short_agg`. Окно карты не режет. `combos` пустой, `tagged_*` / `full_*` = null, `bots` = 0, `spend` = `\"0.00\"` (отдельной spend-карты по utm нет). Фильтры при `coverage` `agg` или `mixed` → 400 `stats_requires_raw_error`.\n6. `limit` — top-N каждого среза; `combo_limit` — top-N связок.",
+        "operationId": "utm_handler_with_scope",
         "parameters": [
           {
             "name": "scope_id",
             "in": "path",
-            "description": "Идентификатор scope",
+            "description": "Идентификатор проекта",
             "required": true,
             "schema": {
               "type": "integer",
@@ -12261,10 +14712,10 @@
         },
         "security": [
           {
-            "bearer_auth": []
+            "api_key_auth": []
           },
           {
-            "api_key_auth": []
+            "bearer_auth": []
           }
         ]
       }
@@ -16390,21 +18841,6 @@
                 "schema": {
                   "type": "string"
                 }
-              },
-              "application/x-ndjson": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/zip": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string"
-                }
               }
             }
           },
@@ -17539,11 +19975,6 @@
             "description": "CSV ошибок (`line,reason,row`) или gzip NDJSON для старых job",
             "content": {
               "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/x-ndjson": {
                 "schema": {
                   "type": "string"
                 }
@@ -18946,6 +21377,14 @@
           "adapter": {
             "type": "string"
           },
+          "bitly_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bitly API access token. Only used by the running job.",
+            "writeOnly": true
+          },
           "column_mapping": {},
           "create_folders": {
             "type": "boolean"
@@ -19015,14 +21454,6 @@
               "string",
               "null"
             ]
-          },
-          "bitly_token": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Bitly API access token. Only used by the running job.",
-            "writeOnly": true
           }
         }
       },
@@ -21508,7 +23939,7 @@
             ],
             "format": "double",
             "description": "Средний TTFB за окно (мс).",
-            "example": 132
+            "example": 132.0
           },
           "bots": {
             "type": "integer",
@@ -21573,7 +24004,7 @@
           }
         },
         "example": {
-          "avg_ttfb_ms": 132,
+          "avg_ttfb_ms": 132.0,
           "bots": 8,
           "clicks": 320,
           "folder_id": "abc12345-e89b-12d3-a456-426614174000",
@@ -22493,7 +24924,7 @@
             ],
             "format": "double",
             "description": "Средний TTFB за lifetime (мс).",
-            "example": 140
+            "example": 140.0
           },
           "bot_clicks_total": {
             "type": "integer",
@@ -22564,7 +24995,7 @@
           }
         },
         "example": {
-          "avg_ttfb_ms": 140,
+          "avg_ttfb_ms": 140.0,
           "bot_clicks_total": 120,
           "clicks_by_browser": {
             "Chrome": 280,
@@ -22690,7 +25121,7 @@
           "from": "2026-06-10T10:00:00Z",
           "kpis": {
             "active_shorts_with_clicks": 1,
-            "avg_ttfb_ms": 132,
+            "avg_ttfb_ms": 132.0,
             "bots": 8,
             "clicks": 320,
             "currency": "RUB",
