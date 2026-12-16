@@ -38,9 +38,17 @@
 | Партнёр только читает статистику         | Ключ с `["stats:read", "shorts:read"]`                                          |
 | Полный доступ бота к одному scope        | Ключ с `"*"`                                                                    |
 | Утечка ключа                             | `DELETE` → ключ сразу недействителен (PG); Redis-кеш инвалидируется best-effort |
+| Смена прав / имени                       | `PATCH` сохраняет секрет ключа                                               |
+| Ротация secret                           | `DELETE` + `POST`                                                               |
+| Команда (company)                        | Те же `permissions` у `scope_members` — см. [module_company](module_company.md)  |
 
-Для запроса статистики отправьте ключ с правом `stats:read` в заголовке
-`X-Api-Key`. API берёт проект из ключа.
+Для запросов с `X-Api-Key` сервер берёт проект из ключа. В путях
+можно опустить сегмент `/{scope_id}`, например использовать `GET /shorts`,
+`POST /folders/bulk`, `GET /pixels/connections` или `POST /transfer/exports`.
+В JSON для создания и переименования поддомена и создания собственного
+домена поле `scope_id` можно опустить при запросе с API-ключом.
+
+Запрос сводной статистики с правом `stats:read` выглядит так.
 
 ```http
 GET /api/v1/stats/overview
@@ -48,9 +56,6 @@ X-Api-Key: <secret>
 ```
 
 Этот формат доступен для всех [отчётов статистики](module_stats.md#сводная-таблица-эндпоинтов).
-| Смена прав / имени                       | `PATCH` (secret не меняется; интеграции не перевыпускают ключ)                  |
-| Ротация secret                           | `DELETE` + `POST`                                                               |
-| Команда (company)                        | Те же `permissions` у `scope_members` — см. [module_company](module_company.md)  |
 
 ```mermaid
 sequenceDiagram
@@ -160,9 +165,9 @@ CORS: добавить `X-Api-Key` в `cors.allowed_headers` (`base.yaml`).
 ### Проверка на запросе
 
 1. Извлечь identity из `X-Api-Key`.
-2. Использовать проект ключа для статистики без `scope_id`. Явно указанный
-   проект должен совпадать с проектом ключа. Для статистики несовпадение
-   возвращает 403 `api_key_other_scope`.
+2. Использовать проект ключа, если клиент опустил `scope_id`. При явном
+   несовпадении проекта API возвращает 403. Код ошибки указан в контракте
+   операции, например `api_key_other_scope` для статистики.
 3. Требуемый grant для ручки (таблица ниже) ∈ permissions → иначе 403
    `permission_denied_error`.
 
@@ -253,27 +258,15 @@ api_keys:
 если лимит считаем конфликтом ресурса; в контракте — **402** по аналогии с
 лимитами подписки на сущности scope).
 
-### Consumer auth (реализация)
+### Использование ключа
 
-`ScopeAccess` (Bearer приоритетнее `X-Api-Key`) на:
+Ключ действует в операциях со ссылками, папками, поддоменами, собственными
+доменами, пикселями, статистикой и переносом данных. Для проекта доступно
+обновление настроек через `PATCH /scopes`. В командном проекте ключ может
+читать события и выполнять операции с блокировками при наличии нужных прав.
 
-- **shorts:** create, list, bulk_create, bulk_update, bulk_delete, availability
-- **folders:** list, bulk_create, bulk_delete, update, move
-- **subdomains:** create, list, delete
-- **scopes:** PATCH meta only (create / delete / list scopes — Bearer only)
-- **stats:** overview, series, breakdown, geo, ranking, short_card, utm
-
-**Недоступно через API key** (только Bearer): управление `api_keys`, create /
-delete / list scopes, auth, support, notifications, transfer (пока).
-
-**Redis/cache principal** (как у `AuthenticatedUser`): `id`, `scope_id`,
-`owner_user_id`, `subscription`, `permissions` — PG на hot path authorize не
-вызывается.
-
-**Tracing actor:** `user:{uuid}` / `apikey:{uuid}`.
-
-**Ошибки consumer-ручек:** `403 permission_denied_error`,
-`403 api_key_other_scope` для статистики (см. таблицы эндпоинтов).
+Если клиент передал оба заголовка авторизации, API использует Bearer-сессию.
+При обращении по Bearer к операциям, требующим проект, указывайте `scope_id`.
 
 ---
 

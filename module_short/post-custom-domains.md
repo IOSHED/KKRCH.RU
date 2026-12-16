@@ -13,7 +13,7 @@
 |                      | 5. Если домен уже `pending` / `verified` у **этого** scope — возвращает `200` с теми же инструкциями  |
 |                      | 6. Генерирует `verification_token` (UUIDv4), пишет запись в Postgres (`status = pending_verification`) |
 |                      | 7. Возвращает `201` + TXT/CNAME инструкции (см. [Custom domains](../module_short.md#custom-domains-собственный-домен)) |
-| **Параметры**        | `domain:str` — FQDN (`go.company.ru`, `links.example.com`); `scope_id:int` — scope владельца        |
+| **Параметры**        | `domain:str` — FQDN (`go.company.ru`, `links.example.com`). `scope_id:int` — проект домена. Для `X-Api-Key` при отсутствии поля используется проект ключа. |
 
 > Owner домена выводится из `scope_id` через JOIN со `scopes` (как у
 > [subdomains](post-subdomains.md)). Отдельного `company_id` у домена нет.
@@ -29,7 +29,8 @@
 | validation_error               | 400 | Прочие ошибки валидации                                           |
 | auth_error                     | 401 | Не авторизован                                                    |
 | permission_denied_error        | 403 | Недостаточно прав у API key                                       |
-| api_key_scope_mismatch_error   | 403 | API key привязан к другому scope                                  |
+| api_key_other_scope            | 403 | API key привязан к другому scope                                  |
+| validation_error               | 409 | В запросе с Bearer отсутствует `scope_id`                         |
 | custom_domain_not_payed_error  | 402 | Лимит custom domains по подписке                                  |
 | scope_not_found          | 404 | Scope не найден / нет доступа                                     |
 | domain_taken                 | 409 | Домен уже активен у другого аккаунта                              |

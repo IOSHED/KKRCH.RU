@@ -15,7 +15,7 @@
 |                      | &nbsp;&nbsp;&nbsp;- Ссылки, отключённые пользователем вручную, **не затрагиваются** |
 |                      | 5. Иначе — создаёт новую запись с привязкой к указанному `scope_id`                 |
 |                      | 6. Инвалидирует Redis-версию списка subdomains                                      |
-| **Параметры**        | `scope_id:int` - scope, к которому привязывается поддомен (определяет владельца)    |
+| **Параметры**        | `scope_id:int` — проект поддомена. Для `X-Api-Key` при отсутствии поля используется проект ключа. |
 | **Инвалидация кеша** | После commit Postgres сбрасываются кеши доступности и редиректов поддомена. |
 
 > Owner поддомена (user/company) выводится из `scope_id` через JOIN со `scopes`
@@ -31,7 +31,8 @@
 | validation_error          | 400 | Ошибка валидации                                                        |
 | auth_error                | 401 | Не авторизован                                                          |
 | permission_denied_error       | 403 | Недостаточно прав у API key |
-| api_key_scope_mismatch_error  | 403 | API key привязан к другому scope |
+| api_key_other_scope        | 403 | API key привязан к другому scope |
+| validation_error          | 409 | В запросе с Bearer отсутствует `scope_id` |
 | subdomains_limit_reached | 402 | Запрошены n-ный премиум subdomain без его имения (ограничены подпиской) |
 | subdomain_taken            | 409 | Subdomain уже занят                                                     |
 | server_error              | 500 | Внутренняя ошибка сервера                                               |
